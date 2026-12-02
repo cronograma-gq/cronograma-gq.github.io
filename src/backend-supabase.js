@@ -181,14 +181,14 @@
   }
   async function loadUsers() {
     const [{ data: mem }, { data: asks }] = await Promise.all([
-      sb.from("members").select("email,name,role,units,last_seen,invited_at").order("role").order("name"),
+      sb.from("members").select("email,name,role,units,trips,last_seen,invited_at").order("role").order("name"),
       sb.from("access_requests").select("email,name,at").order("at"),
     ]);
     A("acct-asks").innerHTML = (asks || []).length ? `<p class="note" style="margin:0 0 4px"><b>Pedidos de acesso</b></p>` + asks.map(a => `<div class="mrow"><div><b>${esc(a.name || "")}</b><div class="e">${esc(a.email)}</div></div><button class="btn primary" type="button" data-ok="${esc(a.email)}" data-nm="${esc(a.name || "")}">Liberar</button><button class="btn" type="button" data-ign="${esc(a.email)}">Ignorar</button></div>`).join("") : "";
     A("acct-list").innerHTML = (mem || []).map(m => `<div class="mrow"><div><b>${esc(m.name || "—")}</b><div class="e">${esc(m.email)} · ${m.last_seen ? "último acesso " + new Date(m.last_seen).toLocaleDateString("pt-BR") : "ainda não entrou"}</div></div>` +
       (m.role === "owner" ? `<span class="note">Dono</span><span></span>` :
         `<select data-role="${esc(m.email)}" aria-label="Acesso de ${esc(m.name || m.email)}"><option value="requester"${m.role === "requester" ? " selected" : ""}>Colaborador</option><option value="viewer"${m.role === "viewer" ? " selected" : ""}>Leitor</option></select><button class="btn danger" type="button" data-del="${esc(m.email)}" aria-label="Remover">✕</button>`) + `</div>` +
-      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div>` : "") +
+      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div><label class="mtrip note"><input type="checkbox" data-trips="${esc(m.email)}"${m.trips ? " checked" : ""}> Vê as viagens</label>` : "") +
       (m.role !== "owner" && !m.last_seen ? `<button class="linkbtn" type="button" data-resend="${esc(m.email)}" data-nm="${esc(m.name || "")}">Reenviar link para ${esc(m.email)}</button>` : "")).join("");
     const dot = A("acct-dot"); if (dot) { dot.hidden = !(asks || []).length; dot.textContent = (asks || []).length; }
     A("acct-asks").querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => {
@@ -206,6 +206,10 @@
       const { error } = await sb.from("members").update({ units }).eq("email", box.dataset.uk);
       toast(error ? "Não foi possível salvar as unidades" : (units ? `Unidades: ${units.map(u => SIG[u]).join(", ")}` : "Todas as unidades"));
     }));
+    A("acct-list").querySelectorAll("[data-trips]").forEach(c => c.onchange = async () => {
+      const { error } = await sb.from("members").update({ trips: c.checked }).eq("email", c.dataset.trips);
+      toast(error ? "Não foi possível salvar" : (c.checked ? "Agora vê as viagens" : "Viagens ocultas para esta pessoa"));
+    });
     A("acct-list").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
       if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Remover?"; return; }
       const { error } = await sb.from("members").delete().eq("email", b.dataset.del);
@@ -221,12 +225,12 @@
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return A("acct-err").textContent = "Digite um e-mail válido.";
     A("nu-add").disabled = true;
     const units = readChips(A("nu-units").querySelector(".uchips"));
-    const { error } = await sb.from("members").upsert({ email, name: name || null, role, units });
+    const { error } = await sb.from("members").upsert({ email, name: name || null, role, units, trips: A("nu-trips").checked });
     if (error) { A("nu-add").disabled = false; return A("acct-err").textContent = pt(error); }
     await sb.from("access_requests").delete().eq("email", email);
     const r = await invite(email, name);
     A("nu-add").disabled = false;
-    A("nu-email").value = A("nu-name").value = ""; A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips"));
+    A("nu-email").value = A("nu-name").value = ""; A("nu-trips").checked = false; A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips"));
     A("acct-err").textContent = r.error ? `Cadastrado, mas o e-mail não saiu agora (${pt(r.error)}). Use “Reenviar link” depois.` : "";
     toast(r.error ? "Cadastrado" : "Cadastrado e link enviado");
     loadUsers();
@@ -252,6 +256,10 @@
     ALL_UN = { ...STATIC.un };
     if (me.role !== "owner" && Array.isArray(me.units) && me.units.length)
       STATIC.un = Object.fromEntries(Object.entries(STATIC.un).filter(([u]) => me.units.includes(u)));
+    if (me.role !== "owner" && !me.trips) { // viagens só para quem o dono liberar
+      delete TIPOS.VIA; state.types.delete("VIA");
+      const v = A("i-via"); if (v) { v.checked = false; v.closest("label").style.display = "none"; }
+    }
     loadPrefs(); unitColors();
     $("f-u").innerHTML = Object.entries(STATIC.un).map(([u, x]) => `<option value="${u}">${esc(x.n)}</option>`).join("");
     renderFilters();

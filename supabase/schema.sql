@@ -122,6 +122,8 @@ grant execute on function public.claim_member(), public.member_names(uuid[]) to 
 
 -- o dono do sistema é cadastrado no seed.sql (fora do repositório)
 -- Acesso por unidade: o dono escolhe, para cada pessoa, quais unidades ela vê (várias).
+-- trips = true -> a pessoa vê as viagens (o dono sempre vê)
+alter table public.members add column if not exists trips boolean not null default false;
 -- units = null  -> todas as unidades;  units = '{VIN,FSA}' -> só essas.
 alter table public.members add column if not exists units text[];
 
@@ -143,7 +145,7 @@ begin
   update members set user_id = auth.uid(), last_seen = now()
    where email = jwt_email() returning * into r;
   if r.email is null then return null; end if;
-  return json_build_object('role', r.role, 'name', r.name, 'email', r.email, 'units', r.units);
+  return json_build_object('role', r.role, 'name', r.name, 'email', r.email, 'units', r.units, 'trips', r.trips);
 end $$;
 grant execute on function public.claim_member(), public.my_units(), public.can_see_unit(text) to authenticated;
 select 'ok' as unidades;

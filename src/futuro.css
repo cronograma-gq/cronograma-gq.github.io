@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(2,6,16,.7);backdrop-filter:blur(4px)}
 .auth-card label{color:#a9bfdf}
 .auth-card .ok{background:rgba(40,190,120,.15);color:#d6ffe9;border:1px solid rgba(98,224,161,.35)}
 .linkbtn{color:var(--neon)}
-.mun{border-bottom-color:rgba(140,190,255,.15)}
+.mun,.mtrip{border-bottom-color:rgba(140,190,255,.15)}
 
 @media (max-width:640px){
   .stat{transform:none}

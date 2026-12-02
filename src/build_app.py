@@ -20,6 +20,7 @@ else:
     saida = os.path.join(RAIZ, "docs", "index.html")
     cfg = json.load(open(os.path.join(RAIZ, "config.json"), encoding="utf-8"))
     be = rd("backend-supabase.js").replace("__SUPA_URL__", cfg["url"]).replace("__SUPA_KEY__", cfg["key"]).replace("__SLACK__", "true" if cfg.get("slack") else "false")
+    be += chr(10) + rd("pwa.js")
     s = s.replace("const STATIC = __STATIC__;", "let STATIC = {un:{},fer:{}};")
     s = s.replace("/*__BACKEND__*/", be)
     s = s.replace("<title>Cronograma GQ 2027</title>", rd("site-head.html"), 1)

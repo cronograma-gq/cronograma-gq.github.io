@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- garrafa PET: linha única, canto inferior direito -->
+  <g stroke="#7fb6ff" stroke-opacity=".09" stroke-width="2" transform="translate(1270 330)">
+    <path d="M66 0h44v26H66zM60 34h56"/>
+    <path d="M72 34v34c0 26-58 44-58 104v30c0 14 8 18 8 32s-8 18-8 32v290c0 18 14 32 32 32h84c18 0 32-14 32-32V266c0-14-8-18-8-32s8-18 8-32v-30c0-60-58-78-58-104V34"/>
+  </g>
+  <!-- pré-forma: canto superior esquerdo, inclinada -->
+  <g stroke="#7fb6ff" stroke-opacity=".08" stroke-width="2" transform="translate(70 150) rotate(-22 50 150)">
+    <path d="M28 0h46v18H28zM18 24h66"/>
+    <path d="M30 24v20c0 8-6 12-6 24v190c0 24 14 38 27 38s27-14 27-38V68c0-12-6-16-6-24V24"/>
+  </g>
+  <!-- pote PEAD: contorno discreto, inferior esquerdo -->
+  <g stroke="#7fb6ff" stroke-opacity=".06" stroke-width="2" transform="translate(150 760)">
+    <rect x="0" y="0" width="200" height="34" rx="8"/>
+    <path d="M10 40h180v150c0 18-14 30-30 30H40c-16 0-30-12-30-30z"/>
+  </g>
+  <!-- grânulos de resina -->
+  <g fill="#9cc8ff" fill-opacity=".08">
+    <ellipse cx="1180" cy="905" rx="11" ry="7" transform="rotate(22 1180 905)"/>
+    <ellipse cx="1210" cy="920" rx="9" ry="6" transform="rotate(-30 1210 920)"/>
+    <ellipse cx="1158" cy="928" rx="8" ry="5.5" transform="rotate(55 1158 928)"/>
+    <ellipse cx="330" cy="120" rx="8" ry="5.5" transform="rotate(-18 330 120)"/>
+    <ellipse cx="352" cy="134" rx="6.5" ry="4.5" transform="rotate(40 352 134)"/>
+  </g>
+  <!-- linha fina de horizonte -->
+  <path d="M0 640 C 420 600, 900 700, 1600 610" stroke="#36c8ff" stroke-opacity=".08" stroke-width="1.5"/>
+</svg>

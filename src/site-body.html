@@ -1,0 +1,81 @@
+<main class="auth" id="auth">
+  <div class="auth-card">
+    <img class="logo" src="logo-globalpack.png" alt="Globalpack" width="226" height="34">
+    <div style="display:flex;gap:14px;align-items:center">
+      <div class="brand" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="12" rx="2" stroke="#3a2a05" stroke-width="1.4" fill="none"/><path d="M1.5 6h13M5 1v3M11 1v3" stroke="#3a2a05" stroke-width="1.4" stroke-linecap="round"/><path d="M5 10l2 2 4-4" stroke="#3a2a05" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><div class="eyebrow">Garantia da Qualidade · Globalpack / Viscotech</div>
+      <h1>Cronograma GQ</h1></div>
+    </div>
+
+    <p class="note" id="a-loading">Carregando…</p>
+
+    <div id="a-login" hidden style="display:grid;gap:14px">
+      <form id="a-form-link">
+        <label>E-mail<input id="a-email" type="email" autocomplete="email" inputmode="email" required placeholder="nome@empresa.com.br"></label>
+        <button class="btn primary" type="submit">Receber link de acesso por e-mail</button>
+        <p class="note" style="margin:0">Sem senha: você recebe um link e entra com um toque.</p>
+      </form>
+      <div class="or">ou</div>
+      <form id="a-form-pw">
+        <label>Senha<input id="a-pass" type="password" autocomplete="current-password" minlength="8"></label>
+        <button class="btn" type="submit">Entrar com e-mail e senha</button>
+        <button class="linkbtn" type="button" id="a-forgot">Esqueci minha senha</button>
+      </form>
+      <button class="btn" type="button" id="a-slack" hidden>Entrar com Slack</button>
+    </div>
+
+    <div id="a-sent" hidden style="display:grid;gap:10px">
+      <div class="ok" id="a-sent-msg"></div>
+      <p class="note" style="margin:0">Abra o e-mail neste aparelho e toque no link. Se não chegar em 2 minutos, olhe a caixa de spam.</p>
+      <button class="linkbtn" type="button" id="a-back">Voltar</button>
+    </div>
+
+    <form id="a-newpw" hidden>
+      <p style="margin:0;font-weight:600">Crie sua nova senha</p>
+      <label>Nova senha (mínimo 8 caracteres)<input id="a-pw1" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>Repita a senha<input id="a-pw2" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn primary" type="submit">Salvar senha e entrar</button>
+    </form>
+
+    <div id="a-wait" hidden style="display:grid;gap:10px">
+      <div class="ok" id="a-wait-msg"></div>
+      <form id="a-form-ask" style="display:grid;gap:8px">
+        <label>Seu nome<input id="a-name" autocomplete="name" maxlength="80" required></label>
+        <button class="btn primary" type="submit">Pedir acesso ao responsável</button>
+      </form>
+      <button class="linkbtn" type="button" id="a-out">Sair e entrar com outro e-mail</button>
+    </div>
+
+    <p class="err" id="a-err" role="alert"></p>
+  </div>
+</main>
+
+<dialog id="acctdlg" aria-labelledby="acct-title">
+  <form method="dialog" style="gap:14px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 id="acct-title">Minha conta</h2><button class="btn" value="x" aria-label="Fechar">✕</button></div>
+    <div id="acct-me" class="note"></div>
+
+    <div class="sec" id="acct-pw">
+      <h3>Senha</h3>
+      <p class="note" style="margin:0">Opcional. Com senha você entra sem esperar o e-mail.</p>
+      <div class="inl"><input id="acct-pw1" type="password" autocomplete="new-password" placeholder="Nova senha (mín. 8)"><input id="acct-pw2" type="password" autocomplete="new-password" placeholder="Repita a senha"></div>
+      <button class="btn" type="button" id="acct-pw-save">Salvar senha</button>
+    </div>
+
+    <div class="sec" id="acct-users" hidden>
+      <h3>Usuários e acessos</h3>
+      <div id="acct-asks"></div>
+      <div class="inl">
+        <input id="nu-email" type="email" placeholder="E-mail da pessoa" autocomplete="off">
+        <input id="nu-name" placeholder="Nome" maxlength="80" autocomplete="off">
+        <select id="nu-role"><option value="requester">Colaborador · vê e pede alterações</option><option value="viewer">Leitor · só vê</option></select>
+        <div style="grid-column:1/-1"><span class="note">Unidades que a pessoa vai ver (pode marcar várias):</span><div id="nu-units"></div></div>
+        <button class="btn primary" type="button" id="nu-add">Cadastrar e enviar link</button>
+      </div>
+      <div id="acct-list"></div>
+    </div>
+
+    <p class="err" id="acct-err" role="alert"></p>
+    <div class="dactions"><button class="btn danger" type="button" id="acct-out">Sair</button><span></span></div>
+  </form>
+</dialog>

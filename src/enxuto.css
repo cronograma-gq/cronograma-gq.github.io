@@ -1,0 +1,43 @@
+/* ===== Camada "enxuto": dados e calendário em primeiro plano ===== */
+:root{--glow:0 0 18px -12px rgba(54,200,255,.35)}
+.wrap{max-width:1680px}
+/* topo: só a linha de indicadores */
+.top{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0 2px!important;margin:0 0 12px!important;min-height:0!important;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top::before,.top::after,.top .eyebrow,.top h1{display:none!important}
+.top>div:first-child{display:none}
+.stats{margin:0;gap:6px}
+.stat{transform:none;padding:4px 10px;border-radius:999px;font-size:11.5px;background:rgba(255,255,255,.06)!important;border:1px solid rgba(140,190,255,.18);box-shadow:none;color:var(--muted)}
+.stat::after{display:none}
+.stat b{font-size:14px;color:#fff;text-shadow:none}
+.stat i{box-shadow:none}
+/* grade principal */
+.main{grid-template-columns:minmax(0,1fr) 290px;gap:14px}
+@media (max-width:1000px){.main{grid-template-columns:minmax(0,1fr)}}
+.side{gap:10px;top:64px}
+.panel{padding:12px 14px;border-radius:16px}
+.side h3{font-size:13.5px;margin-bottom:8px;padding-bottom:6px}
+.side .note{font-size:12px;margin:0}
+.side .panel:has(#units){display:none}
+.upi{padding:4px;gap:8px;grid-template-columns:44px minmax(0,1fr)}
+.cd b{font-size:15px}
+.alert ul{display:none}
+.alert:hover ul,.alert:focus ul{display:block}
+/* sem efeitos que distraem */
+.side .panel:hover,.mini:hover,.dcard:hover,.wd:hover{transform:none!important}
+.panel,.wd,.dcard,.cal,.empty{box-shadow:var(--rim),0 18px 34px -24px rgba(0,0,0,.9)!important}
+.cell.today,.wd.today{animation:none!important}
+.side h3,.mini h3,.dcard h2,.wd header b,.dayhead .big{text-shadow:none}
+/* calendário do mês ocupa a altura disponível */
+@media (min-width:1001px){
+  .cal{grid-auto-rows:auto}
+  .cell{min-height:max(96px,calc((100dvh - 172px) / 6))}
+}
+.cell{padding:6px}
+.chip{font-size:11.5px;padding:2px 6px}
+.cal .h{padding:7px}
+/* visão ano: meses mais densos */
+.months{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}
+.mini{padding:10px 12px}
+/* lista mais densa */
+table.l td{padding:6px 8px}
+@media (max-width:640px){.top{margin-bottom:8px!important}.stats{flex-wrap:nowrap;overflow-x:auto}}

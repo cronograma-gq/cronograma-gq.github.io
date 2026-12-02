@@ -1,0 +1,13 @@
+supabase/seed.sql
+supabase/gerar_seed.py
+*.bak*
+supabase/import_historico.sql
+supabase/revisao_importacao.csv
+supabase/importar_planilha.py
+supabase/import_historico.json
+src/multiano.py
+supabase/parte1.sql
+supabase/parte2.sql
+src/outlook_ics.py
+src/svg/prev.html
+src/svg/prev.png

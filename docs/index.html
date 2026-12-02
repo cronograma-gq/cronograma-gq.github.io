@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#1f4f8f">
+<meta name="theme-color" content="#071a40">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("gq-tema")||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <title>Cronograma GQ</title>
 <link rel="icon" href="logo-g.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -686,6 +687,115 @@ dialog::backdrop{background:rgba(2,6,16,.7);backdrop-filter:blur(4px)}
 table.l td{padding:6px 8px}
 @media (max-width:640px){.top{margin-bottom:8px!important}.stats{flex-wrap:nowrap;overflow-x:auto}}
 
+/* ===== Modo claro (html[data-theme="light"]) — mesma estrutura do escuro, superfícies brancas e azul corporativo ===== */
+html:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef3fa; --surface:#ffffff; --surface-2:#f4f7fc; --line:#d9e2ef; --fg:#0d2347; --muted:#5a6b85;
+  --blue:#1557c4; --blue-2:#2a74e6; --navy:#0b2a5b; --navy-2:#071c3e; --sky:#e3edfc; --sky-2:#c4d9f7;
+  --neon:#1557c4; --neon-2:#2a74e6; --accent:#1557c4; --accent-2:#2a74e6; --gold:#1557c4; --danger:#c62f3a;
+  --cert:#1f63d6; --cert-bg:#e2ecfc; --ai:#13804f; --ai-bg:#e0f4ea; --pvi:#9a6c00; --pvi-bg:#fbf0d2;
+  --tre:#6f45c9; --tre-bg:#efe8fb; --via:#c0541b; --via-bg:#fdeadf; --fer:#68778d; --fer-bg:#eef1f5;
+  --cli:#0a8197; --cli-bg:#dff3f6; --for:#86653a; --for-bg:#f4ece1; --wk:#f5f7fb;
+  --u-VIN:#2a63c9; --u-POC:#13805a; --u-ITO:#a86a00; --u-QMD:#7a48c9; --u-FSA:#c93a3a; --u-OUV:#0a7db3;
+  --glass:#ffffff;
+  --rim:inset 0 1px 0 #fff;
+  --depth:0 1px 2px rgba(11,42,91,.06),0 14px 30px -18px rgba(11,42,91,.35);
+  --glow:none;
+  --lift-1:0 1px 0 #fff inset,0 2px 6px -3px rgba(11,42,91,.3);
+  --lift-2:var(--depth);
+  --press:inset 0 1px 3px rgba(11,42,91,.14);
+}
+html:root[data-theme="light"]{background:#eef3fa}
+html:root[data-theme="light"] body{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1600 1000%22 preserveAspectRatio=%22xMidYMid slice%22 fill=%22none%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E %3Cg stroke=%22%237fb6ff%22 stroke-opacity=%22.09%22 stroke-width=%222%22 transform=%22translate(1270 330)%22%3E %3Cpath d=%22M66 0h44v26H66zM60 34h56%22/%3E %3Cpath d=%22M72 34v34c0 26-58 44-58 104v30c0 14 8 18 8 32s-8 18-8 32v290c0 18 14 32 32 32h84c18 0 32-14 32-32V266c0-14-8-18-8-32s8-18 8-32v-30c0-60-58-78-58-104V34%22/%3E %3C/g%3E %3Cg stroke=%22%237fb6ff%22 stroke-opacity=%22.08%22 stroke-width=%222%22 transform=%22translate(70 150) rotate(-22 50 150)%22%3E %3Cpath d=%22M28 0h46v18H28zM18 24h66%22/%3E %3Cpath d=%22M30 24v20c0 8-6 12-6 24v190c0 24 14 38 27 38s27-14 27-38V68c0-12-6-16-6-24V24%22/%3E %3C/g%3E %3Cg stroke=%22%237fb6ff%22 stroke-opacity=%22.06%22 stroke-width=%222%22 transform=%22translate(150 760)%22%3E %3Crect x=%220%22 y=%220%22 width=%22200%22 height=%2234%22 rx=%228%22/%3E %3Cpath d=%22M10 40h180v150c0 18-14 30-30 30H40c-16 0-30-12-30-30z%22/%3E %3C/g%3E %3Cg fill=%22%239cc8ff%22 fill-opacity=%22.08%22%3E %3Cellipse cx=%221180%22 cy=%22905%22 rx=%2211%22 ry=%227%22 transform=%22rotate(22 1180 905)%22/%3E %3Cellipse cx=%221210%22 cy=%22920%22 rx=%229%22 ry=%226%22 transform=%22rotate(-30 1210 920)%22/%3E %3Cellipse cx=%221158%22 cy=%22928%22 rx=%228%22 ry=%225.5%22 transform=%22rotate(55 1158 928)%22/%3E %3Cellipse cx=%22330%22 cy=%22120%22 rx=%228%22 ry=%225.5%22 transform=%22rotate(-18 330 120)%22/%3E %3Cellipse cx=%22352%22 cy=%22134%22 rx=%226.5%22 ry=%224.5%22 transform=%22rotate(40 352 134)%22/%3E %3C/g%3E %3Cpath d=%22M0 640 C 420 600, 900 700, 1600 610%22 stroke=%22%2336c8ff%22 stroke-opacity=%22.08%22 stroke-width=%221.5%22/%3E %3C/svg%3E") center/cover no-repeat,linear-gradient(160deg,#f6f9fd 0%,#e9eff8 100%);background-attachment:fixed;color:var(--fg)}
+
+/* barra do topo: azul sólido */
+html:root[data-theme="light"] .bar{background:linear-gradient(180deg,#2a74e6 -40%,#1557c4 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px -14px rgba(7,28,62,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+html:root[data-theme="light"] .bar .btn:not(.primary),html:root[data-theme="light"] .bar #year,html:root[data-theme="light"] .bar .acct{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);color:#fff;box-shadow:none}
+html:root[data-theme="light"] .bar .btn:not(.primary):hover{background:rgba(255,255,255,.24);box-shadow:none}
+html:root[data-theme="light"] .bar .btn.primary{background:#fff;color:#1557c4;border-color:#fff;text-shadow:none;box-shadow:0 6px 14px -8px rgba(7,28,62,.7)}
+html:root[data-theme="light"] .bar .acct .av{background:#fff;color:#1557c4}
+html:root[data-theme="light"] .bar .chipf{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3);box-shadow:none}
+html:root[data-theme="light"] .period{text-shadow:none}
+html:root[data-theme="light"] .seg button[aria-pressed="true"]{background:#fff;color:#1557c4;box-shadow:0 4px 10px -6px rgba(7,28,62,.7)}
+html:root[data-theme="light"] .seg button{color:#dbe8ff}
+
+/* indicadores */
+html:root[data-theme="light"] .stat{background:#fff!important;border:1px solid var(--line);color:var(--muted);box-shadow:0 1px 2px rgba(11,42,91,.06)}
+html:root[data-theme="light"] .stat b{color:var(--navy);text-shadow:none}
+
+/* painéis */
+html:root[data-theme="light"] .panel,html:root[data-theme="light"] .wd,html:root[data-theme="light"] .dcard,html:root[data-theme="light"] .empty,
+html:root[data-theme="light"] .cal,html:root[data-theme="light"] dialog,html:root[data-theme="light"] .side>.panel:first-child,html:root[data-theme="light"] .mini{
+  background:#fff;border:1px solid var(--line);color:var(--fg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  box-shadow:0 1px 2px rgba(11,42,91,.06),0 12px 26px -18px rgba(11,42,91,.35)!important}
+html:root[data-theme="light"] .side>.panel:first-child{background:linear-gradient(160deg,#e6f0ff,#fff 60%);border-color:#c6d9f6}
+html:root[data-theme="light"] .side>.panel:first-child .note{color:var(--muted)}
+html:root[data-theme="light"] .side h3,html:root[data-theme="light"] .mini h3,html:root[data-theme="light"] .dcard h2,html:root[data-theme="light"] dialog h2,
+html:root[data-theme="light"] .wd header b,html:root[data-theme="light"] .dayhead .big{color:var(--navy);text-shadow:none}
+html:root[data-theme="light"] .side h3{border-bottom-color:#e3e9f2}
+html:root[data-theme="light"] .side h3::before{box-shadow:none;background:radial-gradient(circle at 35% 30%,#fff,#9cc2f5 40%,#1557c4)}
+html:root[data-theme="light"] .alert{background:var(--cb);box-shadow:none}
+html:root[data-theme="light"] .upi:hover{background:#f1f6fe}
+html:root[data-theme="light"] .cd{box-shadow:0 4px 10px -6px rgba(11,42,91,.45)}
+html:root[data-theme="light"] .ut{box-shadow:none}
+
+/* calendário */
+html:root[data-theme="light"] .cal{background:#dbe4f0}
+html:root[data-theme="light"] .cal .h{background:linear-gradient(180deg,#2a74e6,#1557c4);color:#fff;text-shadow:none;box-shadow:none}
+html:root[data-theme="light"] .cell{background:#fff;box-shadow:none}
+html:root[data-theme="light"] .cell:hover{background:#f3f8ff;box-shadow:inset 0 0 0 1px #2a74e6}
+html:root[data-theme="light"] .cell.we,html:root[data-theme="light"] .cell.out{background:#f5f7fb}
+html:root[data-theme="light"] .cell.fer{background:#eef1f6}
+html:root[data-theme="light"] .cell .dn{color:var(--fg)}
+html:root[data-theme="light"] .cell.today{box-shadow:inset 0 0 0 2px #1557c4}
+html:root[data-theme="light"] .cell.today .dn span{background:#1557c4;color:#fff;box-shadow:none}
+html:root[data-theme="light"] .chip,html:root[data-theme="light"] .card,html:root[data-theme="light"] .md.has{background:color-mix(in srgb,var(--c) 13%,#fff);color:var(--fg);border-left-color:var(--c);box-shadow:none}
+html:root[data-theme="light"] .chip.via,html:root[data-theme="light"] .card.via{background:transparent;color:var(--via)}
+html:root[data-theme="light"] .card .k{text-shadow:none}
+html:root[data-theme="light"] .wd.we{background:#f5f7fb}
+html:root[data-theme="light"] .tag{background:color-mix(in srgb,var(--c) 13%,#fff);box-shadow:none}
+html:root[data-theme="light"] .lane{background:#eef2f8;box-shadow:inset 0 1px 3px rgba(11,42,91,.14)}
+html:root[data-theme="light"] .lane .b{background:var(--c);box-shadow:none}
+html:root[data-theme="light"] .lane .tv,html:root[data-theme="light"] .lane .today{box-shadow:none}
+html:root[data-theme="light"] .mhead span{color:var(--blue)}
+html:root[data-theme="light"] .md{color:#33425c}
+html:root[data-theme="light"] .md.we{color:#9aa7ba}
+html:root[data-theme="light"] table.l th{background:linear-gradient(180deg,#2a74e6,#1557c4);color:#fff;text-shadow:none}
+html:root[data-theme="light"] table.l td{border-bottom-color:#e5ebf3}
+html:root[data-theme="light"] table.l tr.mrow td{color:var(--navy);border-bottom-color:#1557c4;text-shadow:none}
+html:root[data-theme="light"] table.l tr.r:hover td{background:#f3f8ff}
+
+/* botões, campos, diálogos (fora da barra) */
+html:root[data-theme="light"] .btn{background:linear-gradient(180deg,#fff,#f1f5fb);border:1px solid #cfdbea;color:var(--fg);box-shadow:0 1px 0 #fff inset,0 2px 6px -3px rgba(11,42,91,.3)}
+html:root[data-theme="light"] .btn:hover:not(:disabled){box-shadow:0 0 0 3px rgba(21,87,196,.14)}
+html:root[data-theme="light"] .btn.primary{background:linear-gradient(180deg,#2a74e6,#1557c4);color:#fff;border-color:#1557c4;text-shadow:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 14px -8px rgba(21,87,196,.8)}
+html:root[data-theme="light"] .btn.danger{color:var(--danger);border-color:#efb3b8}
+html:root[data-theme="light"] .btn.danger.armed{background:#e0454f;color:#fff}
+html:root[data-theme="light"] .field input,html:root[data-theme="light"] .field select,html:root[data-theme="light"] .field textarea,
+html:root[data-theme="light"] .inl input,html:root[data-theme="light"] .inl select,html:root[data-theme="light"] .auth-card input{background:#fff;border:1px solid #cdd8e8;color:var(--fg);box-shadow:var(--press)}
+html:root[data-theme="light"] .field input:focus,html:root[data-theme="light"] .field select:focus,html:root[data-theme="light"] .field textarea:focus,
+html:root[data-theme="light"] .auth-card input:focus{border-color:#1557c4;box-shadow:0 0 0 3px rgba(21,87,196,.18)}
+html:root[data-theme="light"] dialog::backdrop{background:rgba(10,25,50,.35)}
+html:root[data-theme="light"] .seg:not(.bar .seg){background:#eef2f8;border:1px solid var(--line);box-shadow:var(--press)}
+html:root[data-theme="light"] .seg:not(.bar .seg) button{color:#33425c}
+html:root[data-theme="light"] .seg:not(.bar .seg) button[aria-pressed="true"]{background:linear-gradient(180deg,#2a74e6,#1557c4);color:#fff}
+html:root[data-theme="light"] .req{border-color:var(--line);background:#f7f9fc}
+html:root[data-theme="light"] .toast{box-shadow:0 12px 24px -10px rgba(11,42,91,.6)}
+html:root[data-theme="light"] .linkbtn{color:var(--blue)}
+html:root[data-theme="light"] .mun,html:root[data-theme="light"] .mtrip{border-bottom-color:#e3e9f2}
+
+/* tela de entrada */
+html:root[data-theme="light"] .auth-card{background:#fff!important;border:1px solid var(--line)!important;color:var(--fg);box-shadow:0 30px 60px -30px rgba(11,42,91,.45)!important;backdrop-filter:none}
+html:root[data-theme="light"] .auth-card h1{background:linear-gradient(180deg,#14396b,#0b1f3a)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;filter:none!important}
+html:root[data-theme="light"] .auth-card .logo{content:url("logo-globalpack.png");filter:none}
+html:root[data-theme="light"] .auth-card label{color:var(--muted)}
+html:root[data-theme="light"] .auth-card .ok{background:#e7f7ef;color:#11643c;border:1px solid #a6e0c2}
+
+/* botão de tema */
+#tema .sol{display:none}
+html:root[data-theme="light"] #tema .sol{display:inline}
+html:root[data-theme="light"] #tema .lua{display:none}
+
 @media (prefers-reduced-motion:no-preference){.view{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4}to{opacity:1}}}
 </style>
 
@@ -791,6 +901,7 @@ table.l td{padding:6px 8px}
       <span class="period" id="period"></span><select class="btn" id="year" aria-label="Ano"></select>
     </div>
     <div class="actions">
+      <button class="btn" id="tema" type="button" aria-label="Alternar modo claro/escuro" title="Modo claro / escuro"><svg class="lua" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg><svg class="sol" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3 3l1.1 1.1M11.9 11.9 13 13M3 13l1.1-1.1M11.9 4.1 13 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl" id="tema-lbl"> Modo claro</span></button>
       <button class="btn ftoggle" id="ftoggle" aria-expanded="false" aria-controls="filters" title="Filtros"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3h13M4 8h8M6.5 13h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span class="lbl">Filtros</span><b class="fbadge" id="fbadge" hidden></b></button>
       <button class="btn" id="print" aria-label="Imprimir" title="Imprimir"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><path d="M4 6V1.5h8V6M4 12H2V6.5h12V12h-2M4.5 9.5h7v5h-7z" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round"/></svg><span class="lbl"> Imprimir</span></button>
       <button class="btn" id="ics" hidden aria-label="Adicionar ao meu Outlook" title="Adicionar os eventos ao meu calendário do Outlook"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="vertical-align:-2px"><rect x="1.5" y="2.5" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M1.5 6h13M5 1v3M11 1v3M8 8.2v4.6M5.7 10.5h4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="lbl"> Outlook</span></button>
@@ -881,6 +992,16 @@ table.l td{padding:6px 8px}
 
 <script>
 let STATIC = {un:{},fer:{}};
+// ---------- modo claro / escuro ----------
+function setTema(t){
+  document.documentElement.dataset.theme = t;
+  try{ localStorage.setItem("gq-tema", t); }catch(e){}
+  const l = document.getElementById("tema-lbl"); if(l) l.textContent = t==="light" ? " Modo escuro" : " Modo claro";
+  const b = document.getElementById("tema"); if(b){ b.setAttribute("aria-pressed", t==="light"); b.title = t==="light" ? "Mudar para o modo escuro" : "Mudar para o modo claro"; }
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = t==="light" ? "#1557c4" : "#071a40";
+}
+(()=>{ let t="dark"; try{ t = localStorage.getItem("gq-tema") || "dark"; }catch(e){} setTema(t); })();
+document.getElementById("tema").onclick = () => setTema(document.documentElement.dataset.theme==="light" ? "dark" : "light");
 const TIPOS = {CERT:"Certificação",CLI:"Auditoria de cliente",AI:"Auditoria interna",FOR:"Auditoria de fornecedor",PVI:"PVI",TRE:"Treinamento",VIA:"Viagem"};
 const SIG = new Proxy({VIN:"VIN",POC:"POÇ",ITO:"ITO",QMD:"QMD",FSA:"FSA",OUV:"OUV",DCK:"DCK",IMX:"IMX",CTG:"CTG",COO:"COO",JP:"JP",EXT:"EXT"},{get:(o,k)=>o[k]||k});
 const PRIO = {CERT:1,CLI:2,AI:3,FOR:4,PVI:5,TRE:6,VIA:7};

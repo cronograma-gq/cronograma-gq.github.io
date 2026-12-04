@@ -72,6 +72,7 @@ begin
   return json_build_object(
     'events', (select coalesce(jsonb_agg(jsonb_build_object('id', id) || data order by id), '[]'::jsonb) from events),
     'meta', (select value from meta where key = 'static'),
+    'topics', (select value from meta where key = 'topics'),
     'pending', (select coalesce(sum((select count(*) from jsonb_array_elements(items) x where x->>'status' = 'pending')), 0) from requests),
     'access_requests', (select count(*) from access_requests)
   );

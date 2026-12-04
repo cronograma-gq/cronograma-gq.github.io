@@ -77,6 +77,8 @@
     busy = (async () => {
       try {
         if (subs.events.length) {
+          const tp = await sb.from("meta").select("value").eq("key", "topics").maybeSingle();
+          if (!tp.error) setTopics(tp.data?.value || {});
           const { data, error } = await sb.from("events").select("id,data");
           if (error) throw error;
           const snap = { docs: data.map(r => ({ id: r.id, data: () => r.data })), metadata: { fromCache: false } };
@@ -118,6 +120,7 @@
       };
     },
   };
+  topicStore = { save: async v => { const { error } = await sb.from("meta").upsert({ key: "topics", value: v }); if (error) throw mapErr(error); } };
   user = { profiles: async ids => { const { data } = await sb.rpc("member_names", { ids }); return Object.fromEntries((data || []).map(r => [r.user_id, { name: r.name }])); } };
   saveFile = async (filename, data, mime) => {
     const url = URL.createObjectURL(new Blob([data], { type: mime || "text/csv;charset=utf-8" }));

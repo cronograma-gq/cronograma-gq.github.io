@@ -261,6 +261,18 @@ dialog h2{font-size:20px}
 .pl .u{font-family:var(--f-mono);font-weight:700}
 .pl .x{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl .none{border:0;color:#777;display:block}
+.tbtns{display:block;margin-top:4px;font-size:12px}
+.tbtns .linkbtn{font-size:12px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.field[hidden],.tbtns[hidden]{display:none!important}
+.tline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tline input{flex:1 1 180px;min-width:0}
+.tsw{width:18px;height:18px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.tbase{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tbase .tag{font-size:11.5px}
+.trow{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trow input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+.trow input[type=text]{min-width:0}
+.trow .note{white-space:nowrap;font-size:12px}
 /*__TEMA3D__*/
 /* ===== Tema azul: barra de navegação sólida, seções arredondadas, cartões em blocos de cor, relevo suave ===== */
 :root{
@@ -788,12 +800,25 @@ html:root[data-theme="light"] #tema .lua{display:none}
   </div>
 </div>
 
+<dialog id="tdlg" aria-labelledby="tdlg-title">
+  <form method="dialog">
+    <h2 id="tdlg-title">Tópicos de eventos</h2>
+    <p class="note" style="margin:0 0 10px">Os tópicos padrão ficam fixos. Nos que você criou dá para mudar nome e cor; só é possível excluir um tópico que não tem eventos.</p>
+    <div id="tbase" class="tbase"></div>
+    <div id="tlist"></div>
+    <p class="note" id="t-err" role="alert" style="color:var(--danger)"></p>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn" value="x">Fechar</button></div>
+  </form>
+</dialog>
 <dialog id="dlg" aria-labelledby="dlg-title">
   <form id="form" method="dialog" novalidate>
     <h2 id="dlg-title">Novo evento</h2>
     <div class="fgrid">
-      <div class="field"><label for="f-t">Tipo</label><select id="f-t"></select></div>
+      <div class="field"><label for="f-t">Tópico</label><select id="f-t"></select>
+        <span class="tbtns" id="f-tbtns" hidden><button type="button" class="linkbtn" id="f-tnew">+ Novo tópico</button> · <button type="button" class="linkbtn" id="f-tman">Gerenciar tópicos</button></span></div>
       <div class="field"><label for="f-u">Unidade</label><select id="f-u"></select></div>
+      <div class="field full tnew" id="f-tnew-row" hidden><label for="f-tname">Nome do novo tópico</label>
+        <div class="tline"><span class="tsw" id="f-tsw"></span><input id="f-tname" maxlength="40" placeholder="Ex.: Análises microbiológicas"><button type="button" class="btn primary" id="f-tadd">Criar tópico</button><button type="button" class="btn" id="f-tcancel">Cancelar</button></div></div>
       <div class="field full"><label for="f-n">Evento / norma</label><input id="f-n" required maxlength="140" placeholder="Ex.: ISO 9001 – recertificação"></div>
       <div class="field"><label for="f-a">Início</label><input id="f-a" type="date" required></div>
       <div class="field"><label for="f-b">Fim</label><input id="f-b" type="date" required></div>
@@ -866,9 +891,58 @@ document.getElementById("tema").onclick = () => setTema(document.documentElement
 const TIPOS = {CERT:"Certificação",CLI:"Auditoria de cliente",AI:"Auditoria interna",FOR:"Auditoria de fornecedor",PVI:"PVI",TRE:"Treinamento",VIA:"Viagem"};
 const SIG = new Proxy({VIN:"VIN",POC:"POÇ",ITO:"ITO",QMD:"QMD",FSA:"FSA",OUV:"OUV",DCK:"DCK",IMX:"IMX",CTG:"CTG",COO:"COO",JP:"JP",EXT:"EXT"},{get:(o,k)=>o[k]||k});
 const PRIO = {CERT:1,CLI:2,AI:3,FOR:4,PVI:5,TRE:6,VIA:7};
+// ---------- tópicos criados pelo dono (guardados no banco, cor própria para cada um) ----------
+const PLURAL = {CERT:"certificações",CLI:"aud. de clientes",AI:"auditorias internas",FOR:"aud. fornecedores",PVI:"PVIs",TRE:"treinamentos"};
+const PALETA = ["#e0457b","#7cb518","#c026d3","#e2553f","#4f5bd5","#c08a1a","#0d9488","#a0522d","#ec4899","#2e9e6b","#7c3aed","#d97706","#0891b2","#be123c"];
+const BASE_COR = ["#6fb2ff","#52e3f0","#62e0a1","#d9c2a6","#ffd36a","#c7a2ff","#ff9f73","#1f63d6","#13804f","#9a6c00","#6f45c9","#c0541b","#0a8197","#86653a"];
+let TOPICS = {}, topicStore = null;
+function hslHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))); return "#"+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,"0")).join(""); }
+function corLivre(){
+  const usadas = new Set(Object.values(TOPICS).map(t=>String(t.c||"").toLowerCase()));
+  const c = PALETA.find(p=>!usadas.has(p)); if(c) return c;
+  for(let i=0;i<360;i++){ const x=hslHex(Math.round((Object.keys(TOPICS).length+i)*137.508)%360,68,50); if(!usadas.has(x)) return x; }
+  return "#888888";
+}
+function setTopics(obj){
+  obj = obj && typeof obj==="object" && !Array.isArray(obj) ? obj : {};
+  let off=[]; try{ off = (JSON.parse(localStorage.getItem("gq27v2")||"null")||{}).offT||[]; }catch(e){}
+  Object.keys(TOPICS).forEach(k=>{ if(!obj[k]){ delete TIPOS[k]; delete PRIO[k]; state.types.delete(k); } });
+  const antes = new Set(Object.keys(TOPICS));
+  TOPICS = obj;
+  Object.entries(obj).forEach(([k,t],i)=>{ TIPOS[k]=String(t.n||k); PRIO[k]=6.5+i/100; if(!antes.has(k) && !off.includes(k)) state.types.add(k); });
+  if("VIA" in TIPOS){ const v=TIPOS.VIA; delete TIPOS.VIA; TIPOS.VIA=v; }
+  let st=document.getElementById("t-colors"); if(!st){ st=document.createElement("style"); st.id="t-colors"; document.head.appendChild(st); }
+  st.textContent = Object.entries(obj).map(([k,t])=>{ const c=/^#[0-9a-f]{6}$/i.test(t.c||"")?t.c:"#888888"; return `.t-${k}{--c:${c};--cb:color-mix(in srgb,${c} 20%,transparent)}`; }).join("");
+  fillTypes();
+  renderFilters();
+}
+function fillTypes(){
+  const sel=$("f-t"), v=sel.value;
+  sel.innerHTML = Object.entries(TIPOS).filter(([t])=>t!=="VIA").map(([t,n])=>`<option value="${t}">${esc(n)}</option>`).join("");
+  if(v && TIPOS[v]) sel.value=v;
+}
+async function saveTopics(obj){
+  if(!topicStore) throw new Error("sem banco");
+  await topicStore.save(obj); setTopics(obj); renderAll();
+}
+function renderTopicList(){
+  $("tbase").innerHTML = ["CERT","CLI","AI","FOR","PVI","TRE"].map(t=>`<span class="tag t-${t}">${TIPOS[t]||""}</span>`).join("");
+  const ks=Object.keys(TOPICS);
+  $("tlist").innerHTML = ks.length ? ks.map(k=>{ const n=EV.filter(e=>e.t===k).length;
+    return `<div class="trow"><input type="color" value="${esc(TOPICS[k].c||"#888888")}" data-c="${k}" aria-label="Cor de ${esc(TOPICS[k].n)}"><input type="text" value="${esc(TOPICS[k].n)}" data-n="${k}" maxlength="40" aria-label="Nome do tópico"><span class="note">${n} evento${n!==1?"s":""}</span><button type="button" class="btn danger" data-del="${k}" ${n?`disabled title="Mova ou exclua os eventos deste tópico antes"`:""}>Excluir</button></div>`; }).join("")
+    : `<p class="note">Você ainda não criou tópicos. Use “+ Novo tópico” no cadastro do evento.</p>`;
+  const salvar = async (obj,msg) => { $("t-err").textContent=""; try{ await saveTopics(obj); toast(msg); }catch(e){ $("t-err").textContent="Não foi possível salvar agora."; } renderTopicList(); };
+  $("tlist").querySelectorAll("[data-c]").forEach(i=>i.onchange=()=>salvar({...TOPICS,[i.dataset.c]:{...TOPICS[i.dataset.c],c:i.value}},"Cor atualizada"));
+  $("tlist").querySelectorAll("[data-n]").forEach(i=>i.onchange=()=>{ const n=i.value.trim(); if(!n) return renderTopicList(); salvar({...TOPICS,[i.dataset.n]:{...TOPICS[i.dataset.n],n}},"Nome atualizado"); });
+  $("tlist").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Confirmar?"; return; } const o={...TOPICS}; delete o[b.dataset.del]; salvar(o,"Tópico excluído"); });
+}
+function tSwatch(){ $("f-tsw").style.background = $("f-tsw").dataset.c; }
 const MES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const SEM = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const SEML = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+const INSTR_GEN = {30:["Confirmar data, escopo e responsáveis","Separar documentos, materiais e recursos necessários","Se houver viagem: passagens, hotel e carro"],
+  7:["Comunicar os envolvidos e confirmar a agenda","Conferir materiais, local e EPIs"],
+  1:["Confirmar horário e participantes","Separar registros e documentos do dia"]};
 const INSTR = {
   CERT:{30:["Confirmar data, escopo e auditor com o organismo","Auditoria interna e análise crítica pela direção concluídas","NCs da última auditoria encerradas com evidência de eficácia","Documentos, indicadores e registros atualizados","Se houver viagem: passagens, hotel e carro"],
         7:["Divulgar o plano de auditoria aos gestores e auditados","Reservar sala, projetor e EPIs; definir acompanhantes","Separar evidências por requisito; revisar 5S"],
@@ -957,7 +1031,7 @@ function renderStats(){
   const c = t => EVY.filter(e=>e.t===t).length;
   const away = TRY.reduce((s,t)=>s+diffDays(t.A,t.B)+1,0);
   document.getElementById("stats").innerHTML = loaded ?
-    [["CERT","certificações"],["CLI","aud. de clientes"],["AI","auditorias internas"],["FOR","aud. fornecedores"],["PVI","PVIs"],["TRE","treinamentos"]].filter(([t])=>c(t)).map(([t,l])=>`<span class="stat t-${t}"><i style="background:var(--c)"></i><b>${c(t)}</b>${l}</span>`).join("")+
+    Object.keys(TIPOS).filter(t=>t!=="VIA").map(t=>[t,PLURAL[t]||TIPOS[t].toLowerCase()]).filter(([t])=>c(t)).map(([t,l])=>`<span class="stat t-${t}"><i style="background:var(--c)"></i><b>${c(t)}</b>${l}</span>`).join("")+
     (TRY.length?`<span class="stat t-VIA"><i style="background:var(--c)"></i><b>${TRY.length}</b>viagens · ${away} dias fora</span>`:"") : "";
 }
 function filterGroup(el,set,all,allLabel,chip){
@@ -990,7 +1064,7 @@ function renderSide(){
     if(due.length){
       al.innerHTML = due.slice(0,8).map(({e,n})=>{
         const st=stageOf(n), lbl = n===0?"Hoje":n===1?"Amanhã":st===7?`Em ${n} dias · esta semana`:`Em ${n} dias`;
-        return `<div class="alert t-${e.t}" tabindex="0" data-d="${e.a}"><span class="stage">${lbl}</span><span class="t">${ut(e.u)}${esc(e.n)}</span><ul>${INSTR[e.t][st].map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`;
+        return `<div class="alert t-${e.t}" tabindex="0" data-d="${e.a}"><span class="stage">${lbl}</span><span class="t">${ut(e.u)}${esc(e.n)}</span><ul>${(INSTR[e.t]||INSTR_GEN)[st].map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`;
       }).join("");
     } else {
       const nx = EV.filter(e=>vis(e)&&diffDays(REAL_TODAY,e.A)>30)[0];
@@ -1074,7 +1148,7 @@ function vDia(){
       return;
     }
     const e=x.e, dia=diffDays(e.A,d)+1, tot=diffDays(e.A,e.B)+1;
-    const passos=[...(INSTR[e.t]||INSTR.CLI)[30],...(INSTR[e.t]||INSTR.CLI)[7],...(e.t==="CERT"?Object.entries(EXTRA).filter(([kk])=>e.n.toLowerCase().includes(kk.toLowerCase())).map(([,v])=>v):[])];
+    const passos=[...(INSTR[e.t]||INSTR_GEN)[30],...(INSTR[e.t]||INSTR_GEN)[7],...(e.t==="CERT"?Object.entries(EXTRA).filter(([kk])=>e.n.toLowerCase().includes(kk.toLowerCase())).map(([,v])=>v):[])];
     const by = e.by && profiles[e.by] ? (profiles[e.by].name||"alguém") : "";
     h += `<article class="dcard t-${e.t}"><div class="row"><span class="tag">${TIPOS[e.t]}${tot>1?` · dia ${dia} de ${tot}`:""}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${ICS_OK?`<button class="btn" data-ics="${esc(e.id)}" title="Adicionar este evento ao meu Outlook">+ Outlook</button>`:""}${canWrite?`<button class="btn" data-edit="${esc(e.id)}">${EDIT_LBL}</button>`:""}</span></div><h2>${ut(e.u)}${esc(e.n)}</h2>
       <div class="meta"><span>Unidade: <b style="color:var(--u-${e.u})">${esc(u.n)}</b></span><span>Período: <b class="mono">${dd(e.A)}${tot>1?" a "+dd(e.B):""}</b></span>${e.o?`<span>Responsável: <b>${esc(e.o)}</b></span>`:""}${isDate(e.v)?`<span>Certificado vence: <b class="mono">${dd(pd(e.v))}/${e.v.slice(0,4)}</b></span>`:""}${e.st?`<span>Status: <b>${esc(e.st)}</b></span>`:""}${e.r?`<span>Resultado: <b>${esc(e.r)}</b></span>`:""}${e.u!=="VIN"?`<span>Deslocamento: <b>${esc(u.m)}, ~${u.h}h</b></span>`:""}</div>
@@ -1134,7 +1208,23 @@ function setView(v){ state.view=v; if(location.hash!=="#"+v) history.replaceStat
 // ---------- formulário ----------
 const $ = id => document.getElementById(id);
 let editing=null, delArmed=false;
-$("f-t").innerHTML = Object.entries(TIPOS).filter(([t])=>t!=="VIA").map(([t,n])=>`<option value="${t}">${n}</option>`).join("");
+fillTypes();
+$("f-tnew").onclick = () => { $("f-tnew-row").hidden=false; $("f-tsw").dataset.c=corLivre(); tSwatch(); $("f-tname").value=""; $("f-tname").focus(); };
+$("f-tcancel").onclick = () => { $("f-tnew-row").hidden=true; };
+$("f-tname").addEventListener("keydown", ev => { if(ev.key==="Enter"){ ev.preventDefault(); $("f-tadd").click(); } });
+$("f-tadd").onclick = async () => {
+  const n=$("f-tname").value.trim().replace(/\s+/g," ");
+  if(!n) return $("f-err").textContent="Escreva o nome do tópico.";
+  const igual=Object.entries(TIPOS).find(([,x])=>x.toLowerCase()===n.toLowerCase());
+  if(igual){ $("f-t").value=igual[0]; $("f-tnew-row").hidden=true; return toast("Esse tópico já existe: selecionado"); }
+  const id="X"+Date.now().toString(36).toUpperCase();
+  $("f-tadd").disabled=true;
+  try{ await saveTopics({...TOPICS,[id]:{n,c:$("f-tsw").dataset.c||corLivre()}}); $("f-t").value=id; $("f-tnew-row").hidden=true; $("f-err").textContent=""; toast(`Tópico “${n}” criado`); }
+  catch(e){ $("f-err").textContent="Não foi possível criar o tópico agora."; }
+  finally{ $("f-tadd").disabled=false; }
+};
+$("f-tman").onclick = () => { renderTopicList(); $("tdlg").showModal(); };
+
 $("f-u").innerHTML = Object.entries(STATIC.un).map(([u,x])=>`<option value="${u}">${esc(x.n)}</option>`).join("");
 function openForm(e, day){
   editing = e||null; delArmed=false;
@@ -1142,7 +1232,7 @@ function openForm(e, day){
   $("f-reason-wrap").hidden = isOwner; $("f-reason").value = "";
   $("f-mode").textContent = isOwner ? "" : "Sua solicitação vai para avaliação do responsável pelo cronograma. Nada muda até ele aprovar.";
   $("f-save").textContent = isOwner ? "Salvar" : "Enviar solicitação";
-  $("f-t").value = e?.t || "TRE"; $("f-u").value = e?.u || "VIN"; $("f-n").value = e?.n || "";
+  $("f-tbtns").hidden = !(isOwner && topicStore); $("f-tnew-row").hidden = true; $("f-t").value = TIPOS[e?.t] ? e.t : "TRE"; $("f-u").value = e?.u || "VIN"; $("f-n").value = e?.n || "";
   $("f-a").value = e?.a || day || key(state.cur); $("f-b").value = e?.b || day || key(state.cur);
   $("f-o").value = e?.o || ""; $("f-v").value = isDate(e?.v)?e.v:""; $("f-obs").value = e?.obs || "";
   $("f-st").value = e?.st || "Planejado"; $("f-r").value = e?.r || "";

@@ -324,6 +324,9 @@ dialog h2{font-size:20px}
 .tline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tline input{flex:1 1 180px;min-width:0}
 .tsw{width:18px;height:18px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.tagbtn{border:0;cursor:pointer;font:inherit;display:inline-flex;align-items:center;gap:4px}
+.tagbtn:hover{filter:brightness(1.15);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent)}
+.tagsel{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--c);background:var(--surface);color:var(--fg);max-width:260px}
 .rq-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tbase{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .tbase .tag{font-size:11.5px}
@@ -1291,7 +1294,7 @@ function vDia(){
     const e=x.e, dia=diffDays(e.A,d)+1, tot=diffDays(e.A,e.B)+1;
     const passos=[...(INSTR[e.t]||INSTR_GEN)[30],...(INSTR[e.t]||INSTR_GEN)[7],...(e.t==="CERT"?Object.entries(EXTRA).filter(([kk])=>e.n.toLowerCase().includes(kk.toLowerCase())).map(([,v])=>v):[])];
     const by = e.by && profiles[e.by] ? (profiles[e.by].name||"alguém") : "";
-    h += `<article class="dcard t-${e.t}"><div class="row"><span class="tag">${TIPOS[e.t]}${tot>1?` · dia ${dia} de ${tot}`:""}</span><span style="display:flex;gap:6px;flex-wrap:wrap">${ICS_OK?`<button class="btn" data-ics="${esc(e.id)}" title="Adicionar este evento ao meu Outlook">+ Outlook</button>`:""}${canWrite?`<button class="btn" data-edit="${esc(e.id)}">${EDIT_LBL}</button>`:""}</span></div><h2>${ut(e.u)}${esc(e.n)}</h2>
+    h += `<article class="dcard t-${e.t}"><div class="row">${(isOwner||canRequest)?`<button type="button" class="tag tagbtn" data-tchg="${esc(e.id)}" title="${isOwner?"Mudar o tópico deste evento":"Pedir mudança de tópico"}">${esc(TIPOS[e.t])} ▾</button>`:`<span class="tag">${esc(TIPOS[e.t])}</span>`}${tot>1?`<span class="note" style="margin-left:6px">dia ${dia} de ${tot}</span>`:""}<span style="display:flex;gap:6px;flex-wrap:wrap">${ICS_OK?`<button class="btn" data-ics="${esc(e.id)}" title="Adicionar este evento ao meu Outlook">+ Outlook</button>`:""}${canWrite?`<button class="btn" data-edit="${esc(e.id)}">${EDIT_LBL}</button>`:""}</span></div><h2>${ut(e.u)}${esc(e.n)}</h2>
       <div class="meta"><span>Unidade: <b style="color:var(--u-${e.u})">${esc(u.n)}</b></span><span>Período: <b class="mono">${dd(e.A)}${tot>1?" a "+dd(e.B):""}</b></span>${e.o?`<span>Responsável: <b>${esc(e.o)}</b></span>`:""}${isDate(e.v)?`<span>Certificado vence: <b class="mono">${dd(pd(e.v))}/${e.v.slice(0,4)}</b></span>`:""}${e.st?`<span>Status: <b>${esc(e.st)}</b></span>`:""}${e.r?`<span>Resultado: <b>${esc(e.r)}</b></span>`:""}${e.u!=="VIN"?`<span>Deslocamento: <b>${esc(u.m)}, ~${u.h}h</b></span>`:""}</div>
       ${e.obs?`<div class="note">${esc(e.obs)}</div>`:""}
       ${e.B>=REAL_TODAY&&e.st!=="Cancelado"?`<div><b>Checklist de preparação</b><ul>${passos.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
@@ -1337,6 +1340,7 @@ function render(){
   if(ysel.dataset.k!==yl.join()){ ysel.innerHTML=yl.map(y=>`<option value="${y}">${y}</option>`).join(""); ysel.dataset.k=yl.join(); }
   ysel.value=YR();
   el.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",ev=>{ ev.stopPropagation(); openForm(EV.find(e=>e.id===b.dataset.edit)); }));
+  el.querySelectorAll("[data-tchg]").forEach(b=>b.addEventListener("click",ev=>{ ev.stopPropagation(); trocarTopico(b); }));
   el.querySelectorAll("[data-ics]").forEach(b=>b.addEventListener("click",ev=>{ ev.stopPropagation(); const e=EV.find(x=>x.id===b.dataset.ics); if(e) baixarIcs([e],`${e.a} ${e.n}`); }));
   el.querySelectorAll("[data-new]").forEach(b=>b.addEventListener("click",ev=>{ ev.stopPropagation(); openForm(null,b.dataset.new); }));
   el.querySelectorAll("[data-d]").forEach(x=>{ const go=()=>{ state.cur=pd(x.dataset.d); setView("dia"); }; x.addEventListener("click",go); x.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target===x) go(); }); });
@@ -1461,6 +1465,30 @@ async function markRequest(uid, rid, status, answer){
   const all = REQ.filter(x=>x.uid===uid);
   const items = all.map(({uid:_,...x})=>x.rid===rid?{...x,status,answer:answer||"",decidedAt:new Date().toISOString()}:x);
   await db.doc("requests/"+uid).set({items});
+}
+// ---------- trocar o tópico de um evento já no calendário ----------
+function trocarTopico(b){
+  const e = EV.find(x=>x.id===b.dataset.tchg); if(!e) return;
+  if(!isOwner){ openForm(e); setTimeout(()=>$("f-t").focus(),50); return; }
+  const sel = document.createElement("select");
+  sel.className = "tagsel"; sel.setAttribute("aria-label","Tópico do evento");
+  sel.innerHTML = Object.entries(TIPOS).filter(([t])=>t!=="VIA").map(([t,n])=>`<option value="${t}"${t===e.t?" selected":""}>${esc(n)}</option>`).join("")
+    + (topicStore ? `<option value="__criar">+ Novo tópico…</option>` : "");
+  b.replaceWith(sel); sel.focus();
+  let feito = false;
+  const voltar = () => { if(!feito){ feito = true; render(); } };
+  sel.addEventListener("blur", () => setTimeout(voltar, 150));
+  sel.addEventListener("keydown", k => { if(k.key==="Escape") voltar(); });
+  sel.addEventListener("change", async () => {
+    if(sel.value==="__criar"){ feito = true; openForm(e); $("f-tnew").click(); return; }
+    if(sel.value===e.t){ voltar(); return; }
+    feito = true; sel.disabled = true;
+    const raw = Object.fromEntries(Object.keys(FIELDS).map(k=>[k, e[k] ?? null]));
+    if(e.src) raw.src = e.src;
+    const body = {...raw, t: sel.value, by: myId, at: new Date().toISOString()};
+    try{ await db.collection("events").doc(e.id).set(body); toast(`Tópico alterado para “${TIPOS[sel.value]}”`); }
+    catch(err){ console.error("[GQ] tópico", err); toast("Não foi possível mudar o tópico: "+(err?.message||err?.code||"erro")); render(); }
+  });
 }
 // ---------- ajustar e aprovar: abre o pedido no formulário do dono ----------
 let reviewing = null;

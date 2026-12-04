@@ -58,6 +58,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .chipf .fn{font-family:var(--f-mono);font-size:10px;min-width:18px;padding:1px 5px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent);text-align:center}
 .fhint{flex-basis:100%;justify-content:space-between}
+.fhint .note{color:rgba(255,255,255,.78)}
+.fhint .linkbtn{color:#fff;font-weight:600}
 button.stat{font:inherit;cursor:pointer}
 button.stat:hover{filter:brightness(1.08)}
 button.stat[aria-pressed="true"]{outline:2px solid var(--c);outline-offset:1px}
@@ -1074,7 +1076,7 @@ function renderFilters(){
   const cU = u => EVY.filter(e=>e.u===u && state.types.has(e.t)).length + (state.types.has("VIA") ? TRY.filter(x=>x.u===u).length : 0);
   const num = n => loaded ? `<b class="fn">${n}</b>` : "";
   filterGroup(document.getElementById("f-types"),state.types,Object.keys(TIPOS),"Todos",(t,on)=>`<button class="chipf t-${t}" data-k="${t}" aria-pressed="${on}"><span class="sw" style="background:var(--c)"></span>${esc(TIPOS[t])}${num(cT(t))}</button>`);
-  filterGroup(document.getElementById("f-units"),state.units,Object.keys(STATIC.un),"Todas",(u,on)=>`<button class="chipf" data-k="${u}" aria-pressed="${on}" style="color:var(--u-${u})" title="${esc(city(u))}"><span class="sw" style="background:var(--u-${u})"></span>${esc(city(u))} <span class="uc">${SIG[u]}</span>${num(cU(u))}</button>`);
+  filterGroup(document.getElementById("f-units"),state.units,Object.keys(STATIC.un),"Todas",(u,on)=>`<button class="chipf" data-k="${u}" aria-pressed="${on}" title="${esc(city(u))}"><span class="sw" style="background:var(--u-${u})"></span>${esc(city(u))} <span class="uc">${SIG[u]}</span>${num(cU(u))}</button>`);
   const lim = $f => $f && ($f.hidden = !off);
   lim(document.getElementById("f-clear"));
 }

@@ -1266,12 +1266,19 @@ $("form").addEventListener("submit", async ev => {
     finally{ $("f-save").disabled=false; }
     return;
   }
+  if(body.t==="__novo"){ try{ body.t = await ensureTopic(propTopic); }catch(e){ return $("f-err").textContent="Não foi possível criar o tópico agora."; } }
+  if(!TIPOS[body.t]) return $("f-err").textContent="Escolha o tópico do evento.";
+  const rev = reviewing;
   body.by = myId; body.at = new Date().toISOString();
   $("f-save").disabled = true;
   try{
     const ref = editing ? db.collection("events").doc(editing.id) : db.collection("events").doc();
     await ref.set(body);
-    $("dlg").close(); toast(editing?"Evento atualizado":"Evento criado");
+    if(rev){
+      const mud = Object.keys(FIELDS).filter(k=>(rev.r.after?.[k]??"")!==(body[k]??"") && !(k==="t"&&rev.r.after?.t==="__novo")).map(k=>FIELDS[k]);
+      await markRequest(rev.uid, rev.rid, "approved", mud.length ? "Aprovado com ajustes em: "+mud.join(", ") : "");
+    }
+    $("dlg").close(); toast(rev?"Pedido aprovado com alterações":editing?"Evento atualizado":"Evento criado");
     if(clash.length) setTimeout(()=>toast(`Atenção: mesmo período de ${clash.map(c=>city(c.u)).join(", ")}`),2700);
     state.cur = pd(body.a);
   }catch(e){
@@ -1300,6 +1307,36 @@ function sendRequest(r){
   reqBusy = reqBusy.then(()=>db.doc("requests/"+myId).set({items:[...MYREQ, item].slice(-200)}));
   return reqBusy;
 }
+async function ensureTopic(nt){
+  const n = String(nt?.n||"").trim(); if(!n) return "TRE";
+  let id = Object.keys(TIPOS).find(k=>TIPOS[k].toLowerCase()===n.toLowerCase());
+  if(id) return id;
+  id = "X"+Date.now().toString(36).toUpperCase();
+  const usadas = new Set(Object.values(TOPICS).map(t=>String(t.c||"").toLowerCase()));
+  const c = /^#[0-9a-f]{6}$/i.test(nt.c||"") && !usadas.has(nt.c.toLowerCase()) ? nt.c : corLivre();
+  await saveTopics({...TOPICS,[id]:{n,c}});
+  return id;
+}
+async function markRequest(uid, rid, status, answer){
+  const all = REQ.filter(x=>x.uid===uid);
+  const items = all.map(({uid:_,...x})=>x.rid===rid?{...x,status,answer:answer||"",decidedAt:new Date().toISOString()}:x);
+  await db.doc("requests/"+uid).set({items});
+}
+// ---------- ajustar e aprovar: abre o pedido no formulário do dono ----------
+let reviewing = null;
+function openReview(uid, rid){
+  const r = REQ.find(x=>x.uid===uid&&x.rid===rid); if(!r||!r.after) return;
+  const base = r.kind==="edit"&&r.eventId ? EV.find(e=>e.id===r.eventId) : null;
+  openForm({...(base||{}), ...r.after, id: base?.id});
+  if(!base) editing = null;
+  reviewing = {uid, rid, r};
+  if(r.after.t==="__novo" && r.newTopic){ propTopic = {...r.newTopic}; fillTypes(); $("f-t").value="__novo"; }
+  $("dlg-title").textContent = "Ajustar e aprovar";
+  $("f-mode").textContent = `Pedido de ${profiles[uid]?.name||"colaborador"} · Motivo: ${String(r.reason||"—").replace(/[.\s]+$/,"")}. Mude o que precisar; ao salvar, o evento vai para o calendário e o pedido fica aprovado.`;
+  $("f-save").textContent = "Aprovar com alterações";
+  $("f-del").hidden = true; $("f-by").textContent = "";
+}
+$("dlg").addEventListener("close", () => { reviewing = null; });
 async function decide(uid, rid, approve){
   const all = REQ.filter(x=>x.uid===uid);
   const r = all.find(x=>x.rid===rid); if(!r) return;
@@ -1352,10 +1389,11 @@ function renderRequests(){
         + (isDate(A.v)?`<span>Certificado vence: ${esc(fmtField("v",A.v))}</span>`:"") + (A.obs?`<span>Obs.: ${esc(A.obs)}</span>`:"");
     }
     else diff = `<span>Excluir: <b>${esc(nm)}</b> (${esc(fmtField("a",r.before?.a))})</span>`;
-    const btns = isOwner && r.status==="pending" ? `<input class="field" id="ans-${esc(r.rid)}" placeholder="Resposta (opcional, ao recusar)" style="border:1px solid var(--line);border-radius:6px;padding:5px;background:var(--bg)"><div class="btns"><button class="btn primary" data-ok="${esc(r.uid)}|${esc(r.rid)}">Aprovar e aplicar</button><button class="btn danger" data-no="${esc(r.uid)}|${esc(r.rid)}">Recusar</button></div>` : "";
+    const btns = isOwner && r.status==="pending" ? `<input class="field" id="ans-${esc(r.rid)}" placeholder="Resposta (opcional, ao recusar)" style="border:1px solid var(--line);border-radius:6px;padding:5px;background:var(--bg)"><div class="btns"><button class="btn primary" data-ok="${esc(r.uid)}|${esc(r.rid)}">Aprovar e aplicar</button>${r.kind!=="delete"?`<button class="btn" data-adj="${esc(r.uid)}|${esc(r.rid)}" title="Abrir o pedido no formulário, mudar o que precisar e aprovar">Ajustar e aprovar</button>`:""}<button class="btn danger" data-no="${esc(r.uid)}|${esc(r.rid)}">Recusar</button></div>` : "";
     return `<div class="req"><div class="h"><span class="who">${esc(who)} · ${KIND[r.kind]||""}</span><span class="pill ${esc(r.status)}">${STLBL[r.status]||""}</span></div>${r.kind!=="delete"?`<span>${esc(nm)}</span>`:""}<div class="diff">${diff}</div><span class="note">Motivo: ${esc(r.reason)}</span>${r.answer?`<span class="note">Resposta: ${esc(r.answer)}</span>`:""}<span class="note">${r.at?esc(new Date(r.at).toLocaleString("pt-BR")):""}</span>${btns}</div>`;
   }).join("");
   $("requests").querySelectorAll("[data-ok],[data-no]").forEach(b=>b.onclick=()=>{ const [uid,rid]=(b.dataset.ok||b.dataset.no).split("|"); b.disabled=true; decide(uid,rid,!!b.dataset.ok); });
+  $("requests").querySelectorAll("[data-adj]").forEach(b=>b.onclick=()=>{ const [uid,rid]=b.dataset.adj.split("|"); openReview(uid,rid); });
 }
 
 // ---------- exportar ----------

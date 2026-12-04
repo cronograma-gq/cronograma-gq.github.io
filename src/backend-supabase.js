@@ -163,6 +163,45 @@
       onChange && onChange(readChips(box));
     });
   }
+  // listas de múltipla escolha: o que cada usuário vê (a regra fica no banco)
+  const TOP_ALL = () => Object.keys(TIPOS).filter(t => t !== "VIA");
+  function filtroSets(m) {
+    const t = new Set(Array.isArray(m?.topics) && m.topics.length ? m.topics.filter(x => TIPOS[x]) : TOP_ALL());
+    if (m ? m.trips : true) t.add("VIA");
+    const u = new Set(Array.isArray(m?.units) && m.units.length ? m.units : Object.keys(ALL_UN));
+    const s = new Set(Array.isArray(m?.statuses) && m.statuses.length ? m.statuses : STATUS);
+    return { t, u, s };
+  }
+  function filtroValores(S) {
+    const tops = TOP_ALL().filter(x => S.t.has(x));
+    return {
+      topics: tops.length === TOP_ALL().length ? null : (tops.length ? tops : ["__nenhum"]),
+      trips: S.t.has("VIA"),
+      units: S.u.size === Object.keys(ALL_UN).length ? null : [...S.u],
+      statuses: S.s.size === STATUS.length ? null : [...S.s],
+    };
+  }
+  function userFilters(box, m, onSave) {
+    const S = filtroSets(m); box._S = S;
+    const salvar = async (qual) => {
+      draw();
+      if (!onSave) {
+        const v = filtroValores(S), row = qual === "t" ? { topics: v.topics, trips: v.trips } : qual === "u" ? { units: v.units } : { statuses: v.statuses };
+        const { error } = await sb.from("members").update(row).eq("email", box.dataset.mf);
+        toast(error ? "Não foi possível salvar: " + (error.message || "") : "Salvo: " + (m?.name || box.dataset.mf));
+      }
+    };
+    function draw() {
+      ddBuild(box.querySelector('[data-dd="t"]'), { label: "Eventos", allLabel: "Todos", sel: S.t, allowNone: false, onChange: () => salvar("t"),
+        items: Object.keys(TIPOS).map(t => ({ k: t, n: t === "VIA" ? "Viagens" : TIPOS[t], cls: "t-" + t, sw: "var(--c)" })) });
+      empBuild(box.querySelector('[data-dd="e"]'), S.u, Object.keys(ALL_UN), () => salvar("u"));
+      ddBuild(box.querySelector('[data-dd="u"]'), { label: "Unidades", allLabel: "Todas", sel: S.u, onChange: () => salvar("u"),
+        items: Object.keys(ALL_UN).map(u => ({ k: u, n: ALL_UN[u]?.n || u, sub: SIG[u], sw: `var(--u-${u})` })) });
+      ddBuild(box.querySelector('[data-dd="s"]'), { label: "Status", allLabel: "Todos", sel: S.s, onChange: () => salvar("s"),
+        items: STATUS.map(x => ({ k: x, n: x })) });
+    }
+    draw();
+  }
   function acctButton() {
     let b = A("acct");
     if (!b) {
@@ -177,9 +216,9 @@
   const ROLE = { owner: "Responsável (dono)", requester: "Colaborador · vê e pede alterações", viewer: "Leitor · só vê" };
   async function openAcct() {
     A("acct-err").textContent = ""; A("acct-pw1").value = A("acct-pw2").value = "";
-    A("acct-me").innerHTML = `<b>${esc(me.name || "")}</b> · ${esc(me.email)}<br>${esc(ROLE[me.role] || "")}` + (me.role !== "owner" ? `<br>Unidades: ${esc(Array.isArray(me.units) && me.units.length ? me.units.map(u => ALL_UN[u]?.n || u).join(", ") : "todas")}<br>Tópicos: ${esc(Array.isArray(me.topics) && me.topics.length ? me.topics.map(t => TIPOS[t] || t).join(", ") : "todos")}` : "");
+    A("acct-me").innerHTML = `<b>${esc(me.name || "")}</b> · ${esc(me.email)}<br>${esc(ROLE[me.role] || "")}` + (me.role !== "owner" ? `<br>Unidades: ${esc(Array.isArray(me.units) && me.units.length ? me.units.map(u => ALL_UN[u]?.n || u).join(", ") : "todas")}<br>Tópicos: ${esc(Array.isArray(me.topics) && me.topics.length ? me.topics.map(t => TIPOS[t] || t).join(", ") : "todos")}<br>Status: ${esc(Array.isArray(me.statuses) && me.statuses.length ? me.statuses.join(", ") : "todos")}` : "");
     A("acct-users").hidden = me.role !== "owner";
-    if (me.role === "owner") { if (!A("nu-units").firstChild) { A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips")); } A("nu-topics").innerHTML = topicChips(null, "novo"); wireChips(A("nu-topics").querySelector(".tchips")); await loadUsers(); }
+    if (me.role === "owner") { userFilters(A("nu-flt"), { trips: false }, true); await loadUsers(); }
     A("acctdlg").showModal();
   }
   A("acct-pw-save").onclick = async () => {
@@ -195,14 +234,14 @@
   }
   async function loadUsers() {
     const [{ data: mem }, { data: asks }] = await Promise.all([
-      sb.from("members").select("email,name,role,units,topics,trips,topic_edit,last_seen,invited_at").order("role").order("name"),
+      sb.from("members").select("email,name,role,units,topics,statuses,trips,topic_edit,last_seen,invited_at").order("role").order("name"),
       sb.from("access_requests").select("email,name,at").order("at"),
     ]);
     A("acct-asks").innerHTML = (asks || []).length ? `<p class="note" style="margin:0 0 4px"><b>Pedidos de acesso</b></p>` + asks.map(a => `<div class="mrow"><div><b>${esc(a.name || "")}</b><div class="e">${esc(a.email)}</div></div><button class="btn primary" type="button" data-ok="${esc(a.email)}" data-nm="${esc(a.name || "")}">Liberar</button><button class="btn" type="button" data-ign="${esc(a.email)}">Ignorar</button></div>`).join("") : "";
     A("acct-list").innerHTML = (mem || []).map(m => `<div class="mrow"><div><b>${esc(m.name || "—")}</b><div class="e">${esc(m.email)} · ${m.last_seen ? "último acesso " + new Date(m.last_seen).toLocaleDateString("pt-BR") : "ainda não entrou"}</div></div>` +
       (m.role === "owner" ? `<span class="note">Dono</span><span></span>` :
         `<select data-role="${esc(m.email)}" aria-label="Acesso de ${esc(m.name || m.email)}"><option value="requester"${m.role === "requester" ? " selected" : ""}>Colaborador</option><option value="viewer"${m.role === "viewer" ? " selected" : ""}>Leitor</option></select><button class="btn danger" type="button" data-del="${esc(m.email)}" aria-label="Remover">✕</button>`) + `</div>` +
-      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div><div class="mun"><span class="note">Tópicos que vê:</span>${topicChips(m.topics, m.email)}</div><label class="mtrip note"><input type="checkbox" data-trips="${esc(m.email)}"${m.trips ? " checked" : ""}> Vê as viagens <span style="margin-left:14px"></span><input type="checkbox" data-tedit="${esc(m.email)}"${m.topic_edit ? " checked" : ""}> Pode mudar o tópico</label>` : "") +
+      (m.role !== "owner" ? `<div class="mun"><span class="note">O que esta pessoa vê:</span><div class="mflt" data-mf="${esc(m.email)}"><div class="fdd" data-dd="t"></div><div class="fdd" data-dd="e"></div><div class="fdd" data-dd="u"></div><div class="fdd" data-dd="s"></div></div></div><label class="mtrip note"><input type="checkbox" data-tedit="${esc(m.email)}"${m.topic_edit ? " checked" : ""}> Pode mudar o tópico</label>` : "") +
       (m.role !== "owner" && !m.last_seen ? `<button class="linkbtn" type="button" data-resend="${esc(m.email)}" data-nm="${esc(m.name || "")}">Reenviar link para ${esc(m.email)}</button>` : "")).join("");
     const dot = A("acct-dot"); if (dot) { dot.hidden = !(asks || []).length; dot.textContent = (asks || []).length; }
     A("acct-asks").querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => {
@@ -216,6 +255,8 @@
       const { error } = await sb.from("members").update({ role: s.value }).eq("email", s.dataset.role);
       toast(error ? "Não foi possível mudar o acesso" : "Acesso atualizado");
     });
+    const MEM = Object.fromEntries((mem || []).map(m => [m.email, m]));
+    A("acct-list").querySelectorAll("[data-mf]").forEach(box => userFilters(box, MEM[box.dataset.mf]));
     A("acct-list").querySelectorAll(".uchips").forEach(box => wireChips(box, async units => {
       const { error } = await sb.from("members").update({ units }).eq("email", box.dataset.uk);
       toast(error ? "Não foi possível salvar as unidades" : (units ? `Unidades: ${units.map(u => SIG[u]).join(", ")}` : "Todas as unidades"));
@@ -246,13 +287,13 @@
     const email = A("nu-email").value.trim().toLowerCase(), name = A("nu-name").value.trim(), role = A("nu-role").value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return A("acct-err").textContent = "Digite um e-mail válido.";
     A("nu-add").disabled = true;
-    const units = readChips(A("nu-units").querySelector(".uchips")), topics = readChips(A("nu-topics").querySelector(".tchips"));
-    const { error } = await sb.from("members").upsert({ email, name: name || null, role, units, topics, trips: A("nu-trips").checked });
+    const fv = filtroValores(A("nu-flt")._S);
+    const { error } = await sb.from("members").upsert({ email, name: name || null, role, ...fv });
     if (error) { A("nu-add").disabled = false; return A("acct-err").textContent = pt(error); }
     await sb.from("access_requests").delete().eq("email", email);
     const r = await invite(email, name);
     A("nu-add").disabled = false;
-    A("nu-email").value = A("nu-name").value = ""; A("nu-trips").checked = false; A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips")); A("nu-topics").innerHTML = topicChips(null, "novo"); wireChips(A("nu-topics").querySelector(".tchips"));
+    A("nu-email").value = A("nu-name").value = ""; userFilters(A("nu-flt"), { trips: false }, true);
     A("acct-err").textContent = r.error ? `Cadastrado, mas o e-mail não saiu agora (${pt(r.error)}). Use “Reenviar link” depois.` : "";
     toast(r.error ? "Cadastrado" : "Cadastrado e link enviado");
     loadUsers();
@@ -282,6 +323,7 @@
     ALL_UN = { ...STATIC.un };
     if (me.role !== "owner" && Array.isArray(me.units) && me.units.length)
       STATIC.un = Object.fromEntries(Object.entries(STATIC.un).filter(([u]) => me.units.includes(u)));
+    if (me.role !== "owner" && Array.isArray(me.statuses) && me.statuses.length) { const ok = STATUS.filter(x => me.statuses.includes(x)); STATUS.splice(0, STATUS.length, ...ok); state.st = new Set(STATUS); }
     if (me.role !== "owner" && Array.isArray(me.topics) && me.topics.length) { topicAllow = me.topics; applyTopicAllow(); }
     if (me.role !== "owner" && !me.trips) { // viagens só para quem o dono liberar
       delete TIPOS.VIA; state.types.delete("VIA");

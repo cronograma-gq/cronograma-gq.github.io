@@ -57,9 +57,35 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .flabel{font-family:var(--f-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:64px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .chipf .fn{font-family:var(--f-mono);font-size:10px;min-width:18px;padding:1px 5px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent);text-align:center}
-.fhint{flex-basis:100%;justify-content:space-between}
-.fhint .note{color:rgba(255,255,255,.78)}
-.fhint .linkbtn{color:#fff;font-weight:600}
+.filters{align-items:center;gap:8px 10px!important}
+.fsearch{position:relative;display:flex;align-items:center;flex:1 1 220px;max-width:340px;color:#5a6b85}
+.fsearch svg{position:absolute;left:11px;pointer-events:none}
+.fsearch input{width:100%;border-radius:999px;border:1px solid var(--line);padding:7px 12px 7px 32px;font:inherit;font-size:13px;background:rgba(255,255,255,.96);color:#0b1f3f}
+.fdd{position:relative}
+.ddet>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none;white-space:nowrap}
+.ddet>summary::-webkit-details-marker{display:none}
+.ddbtn .ddl{opacity:.75;font-weight:500}
+.ddbtn b{max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.ddbtn .car{font-size:10px;opacity:.7}
+.ddbtn.on{box-shadow:0 0 0 2px #ffd34d inset}
+.fpop{position:absolute;z-index:60;top:calc(100% + 6px);left:0;min-width:250px;max-width:min(340px,92vw);max-height:min(60vh,420px);overflow:auto;padding:6px;border-radius:14px;background:var(--surface,#fff);color:var(--fg,#0b1f3f);border:1px solid var(--line);box-shadow:0 18px 40px -14px rgba(7,28,62,.55);text-align:left}
+.fpop-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:12px}
+.fpop .linkbtn{color:var(--blue,#1d5bd8)!important;font-weight:600}
+.fopt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--fg,#0b1f3f)}
+.fopt:hover{background:color-mix(in srgb,var(--fg,#0b1f3f) 7%,transparent)}
+.fopt input{width:16px;height:16px;margin:0;accent-color:var(--blue,#1d5bd8);flex:none}
+.fopt .sw{width:10px;height:10px;border-radius:3px;flex:none}
+.fopt .fo-n{flex:1;min-width:0}
+.fopt .uc{font-family:var(--f-mono);font-size:10px;opacity:.6}
+.fopt .fn{font-family:var(--f-mono);font-size:11px;min-width:22px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--fg,#0b1f3f) 9%,transparent);text-align:center}
+.fonly{border:0;background:none;font:inherit;font-size:11px;color:var(--blue,#1d5bd8);cursor:pointer;opacity:0;padding:2px 4px;border-radius:6px}
+.fopt:hover .fonly,.fonly:focus{opacity:1}
+#f-clear{color:#fff;font-weight:600;text-decoration:underline}
+.fsum{color:rgba(255,255,255,.85);font-size:12px;margin-left:auto}
+.mflt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.mflt .ddbtn{background:var(--surface-2,#eef3fb);color:var(--fg);border:1px solid var(--line);font-size:12px;padding:5px 10px}
+.mflt .ddbtn.on{box-shadow:0 0 0 2px var(--blue,#1d5bd8) inset}
+@media (max-width:640px){.fsearch{max-width:none;flex-basis:100%}.fsum{flex-basis:100%;margin-left:0}.fpop{position:fixed;left:4vw!important;right:4vw;top:auto;bottom:12px;max-width:none;max-height:70vh}}
 button.stat{font:inherit;cursor:pointer}
 button.stat:hover{filter:brightness(1.08)}
 button.stat[aria-pressed="true"]{outline:2px solid var(--c);outline-offset:1px}
@@ -793,9 +819,10 @@ html:root[data-theme="light"] #tema .lua{display:none}
       <button class="btn primary" id="add" hidden>+<span class="lbl" id="add-lbl"> Novo evento</span></button>
     </div>
     <div class="filters" id="filters" hidden>
-      <div class="fgroup"><span class="flabel">Eventos</span><div class="fchips" id="f-types"></div></div>
-      <div class="fgroup"><span class="flabel">Unidades</span><div class="fchips" id="f-units"></div></div>
-      <div class="fgroup fhint"><span class="note">Clique para ver só um item; clique em outros para somar. Os números são do ano.</span><button type="button" class="linkbtn" id="f-clear" hidden>Limpar filtros</button></div>
+      <label class="fsearch"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="m10.5 10.5 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="f-q" type="search" placeholder="Buscar evento, responsável, unidade…" aria-label="Buscar" autocomplete="off"></label>
+      <div class="fdd" id="dd-t"></div><div class="fdd" id="dd-e"></div><div class="fdd" id="dd-u"></div><div class="fdd" id="dd-s"></div>
+      <button type="button" class="linkbtn" id="f-clear" hidden>Limpar filtros</button>
+      <span class="note fsum" id="f-sum"></span>
     </div>
   </div>
 
@@ -1022,13 +1049,17 @@ function rebuild(rows){
 }
 
 // ---------- estado da tela ----------
-const state = {view:"mes",cur:null,types:new Set(Object.keys(TIPOS)),units:new Set(Object.keys(STATIC.un))};
-function loadPrefs(){ try{ const s=JSON.parse(localStorage.getItem("gq27v2")||"null")||{}; state.types=new Set(Object.keys(TIPOS).filter(t=>!(s.offT||[]).includes(t))); state.units=new Set(Object.keys(STATIC.un).filter(u=>!(s.offU||[]).includes(u))); if(!state.types.size) state.types=new Set(Object.keys(TIPOS)); if(!state.units.size) state.units=new Set(Object.keys(STATIC.un)); }catch(e){} }
+const STATUS = ["Planejado","Em andamento","Concluído","Cancelado"];
+const state = {view:"mes",cur:null,types:new Set(Object.keys(TIPOS)),units:new Set(Object.keys(STATIC.un)),st:new Set(STATUS),q:""};
+function loadPrefs(){ try{ const s=JSON.parse(localStorage.getItem("gq27v2")||"null")||{}; state.types=new Set(Object.keys(TIPOS).filter(t=>!(s.offT||[]).includes(t))); state.units=new Set(Object.keys(STATIC.un).filter(u=>!(s.offU||[]).includes(u))); if(!state.types.size) state.types=new Set(Object.keys(TIPOS)); if(!state.units.size) state.units=new Set(Object.keys(STATIC.un)); state.st=new Set(STATUS.filter(x=>!(s.offS||[]).includes(x))); if(!state.st.size) state.st=new Set(STATUS); }catch(e){} }
 loadPrefs();
-const savePrefs = () => { try{ localStorage.setItem("gq27v2",JSON.stringify({offT:Object.keys(TIPOS).filter(t=>!state.types.has(t)),offU:Object.keys(STATIC.un).filter(u=>!state.units.has(u))})); }catch(e){} };
+const savePrefs = () => { try{ localStorage.setItem("gq27v2",JSON.stringify({offT:Object.keys(TIPOS).filter(t=>!state.types.has(t)),offU:Object.keys(STATIC.un).filter(u=>!state.units.has(u)),offS:STATUS.filter(x=>!state.st.has(x))})); }catch(e){} };
 const startDate = () => new Date(REAL_TODAY);
 state.cur = startDate();
-const vis = it => state.types.has(it.t) && state.units.has(it.u);
+const semAc = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const qOk = it => !state.q || semAc([it.n,it.o,it.obs,it.r,it.label,it.st,TIPOS[it.t],city(it.u),SIG[it.u]].filter(Boolean).join(" ")).includes(semAc(state.q));
+const stOk = it => it.t==="VIA" || state.st.has(it.st||"Planejado");
+const vis = it => state.types.has(it.t) && state.units.has(it.u) && stOk(it) && qOk(it);
 const items = d => (byDay[key(d)]||[]).filter(vis).sort((a,b)=>PRIO[a.t]-PRIO[b.t]);
 
 // isOwner: só o dono do app altera eventos. Os demais (canRequest) enviam solicitações.
@@ -1054,31 +1085,62 @@ function renderStats(){
     savePrefs(); renderAll();
   });
 }
-function filterGroup(el,set,all,allLabel,chip){
-  const full = set.size===all.length;
-  el.innerHTML = `<button class="chipf all" data-k="*" aria-pressed="${full}">${allLabel}</button>` + all.map(k=>chip(k,set.has(k))).join("");
-  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{
-    const k=b.dataset.k;
-    if(k==="*") all.forEach(x=>set.add(x));
-    else if(set.size===all.length){ set.clear(); set.add(k); }
-    else { set.has(k)?set.delete(k):set.add(k); if(!set.size) all.forEach(x=>set.add(x)); }
-    savePrefs(); renderFilters(); renderAll();
+function ddBuild(el, o){
+  if(!el) return;
+  const aberto = el.querySelector("details")?.open, all = o.items.map(i=>i.k), full = all.every(k=>o.sel.has(k));
+  const marcados = o.items.filter(i=>o.sel.has(i.k));
+  const resumo = full ? o.allLabel : marcados.length===1 ? marcados[0].n : marcados.length===0 ? "Nenhum" : `${marcados.length} de ${all.length}`;
+  el.innerHTML = `<details class="ddet"${aberto?" open":""}><summary class="btn ddbtn${full?"":" on"}" title="${esc(full?o.label+": "+o.allLabel:marcados.map(i=>i.n).join(", "))}"><span class="ddl">${esc(o.label)}</span><b>${esc(resumo)}</b><span class="car" aria-hidden="true">▾</span></summary>`
+    + `<div class="fpop" role="group" aria-label="${esc(o.label)}"><div class="fpop-h"><span class="note">Marque um ou mais</span><span><button type="button" class="linkbtn" data-all>Todos</button>${o.allowNone?` · <button type="button" class="linkbtn" data-none>Nenhum</button>`:""}</span></div>`
+    + o.items.map(i=>`<label class="fopt ${i.cls||""}"${i.title?` title="${esc(i.title)}"`:""}><input type="checkbox" data-k="${esc(i.k)}"${o.sel.has(i.k)?" checked":""}>${i.sw?`<span class="sw" style="background:${i.sw}"></span>`:""}<span class="fo-n">${esc(i.n)}${i.sub?` <span class="uc">${esc(i.sub)}</span>`:""}</span>${i.cnt!=null?`<b class="fn">${i.cnt}</b>`:""}<button type="button" class="fonly" data-only="${esc(i.k)}" title="Marcar só este">só</button></label>`).join("")
+    + `</div></details>`;
+  const fire = () => o.onChange(o.sel);
+  el.querySelector("[data-all]").onclick = () => { all.forEach(k=>o.sel.add(k)); fire(); };
+  const nn = el.querySelector("[data-none]"); if(nn) nn.onclick = () => { o.sel.clear(); fire(); };
+  el.querySelectorAll("input[data-k]").forEach(c=>c.onchange=()=>{
+    if(c.checked) o.sel.add(c.dataset.k); else o.sel.delete(c.dataset.k);
+    if(!o.sel.size && !o.allowNone){ o.sel.add(c.dataset.k); c.checked = true; return toast("Deixe pelo menos um marcado"); }
+    fire();
   });
+  el.querySelectorAll("[data-only]").forEach(b=>b.onclick=ev=>{ ev.preventDefault(); o.sel.clear(); o.sel.add(b.dataset.only); fire(); });
+  const d = el.querySelector("details");
+  d.addEventListener("toggle", () => { if(d.open) document.querySelectorAll("details.ddet[open]").forEach(x=>{ if(x!==d) x.open=false; }); });
+}
+document.addEventListener("click", ev => { if(!ev.target.isConnected) return; document.querySelectorAll("details.ddet[open]").forEach(d=>{ if(!d.contains(ev.target)) d.open=false; }); });
+document.addEventListener("keydown", ev => { if(ev.key==="Escape") document.querySelectorAll("details.ddet[open]").forEach(d=>d.open=false); });
+// empresa de cada unidade: campo "emp" no cadastro da unidade; sem ele, "Viscotech" no nome -> Viscotech, o resto -> Globalpack
+const EMPRESAS = ["Globalpack","Viscotech"];
+const empDe = u => STATIC.un[u]?.emp || (/viscotech/i.test(STATIC.un[u]?.n||"") ? "Viscotech" : "Globalpack");
+function empBuild(el, unitSet, allUnits, onChange, cnt){
+  const emps = EMPRESAS.filter(e=>allUnits.some(u=>empDe(u)===e));
+  const sel = new Set(emps.filter(e=>allUnits.some(u=>empDe(u)===e && unitSet.has(u))));
+  ddBuild(el, {label:"Empresa", allLabel:"Todas", sel, onChange:s=>{ unitSet.clear(); allUnits.filter(u=>s.has(empDe(u))).forEach(u=>unitSet.add(u)); onChange(); },
+    items: emps.map(e=>({k:e, n:e, title:allUnits.filter(u=>empDe(u)===e).map(u=>SIG[u]).join(", "), cnt: cnt ? cnt(e) : null}))});
 }
 function renderFilters(){
+  const G = id => document.getElementById(id);
   const nT=Object.keys(TIPOS).length, nU=Object.keys(STATIC.un).length;
-  const off=(state.types.size<nT?1:0)+(state.units.size<nU?1:0);
-  const bd=document.getElementById("fbadge");
-  bd.hidden=!off; bd.textContent=off;
-  document.getElementById("ftoggle").title = off ? `Filtrando: ${state.types.size<nT?[...state.types].map(t=>TIPOS[t]).join(", "):"todos os eventos"} · ${state.units.size<nU?[...state.units].map(u=>SIG[u]).join(", "):"todas as unidades"}` : "Filtros";
+  const off=(state.types.size<nT?1:0)+(state.units.size<nU?1:0)+(state.st.size<STATUS.length?1:0)+(state.q?1:0);
+  const bd=G("fbadge"); bd.hidden=!off; bd.textContent=off;
+  G("ftoggle").title = off ? "Filtros ativos: "+off : "Filtros";
   const Y=YR(), EVY=EV.filter(e=>inYear(e,Y)), TRY=TR.filter(t=>t.A.getFullYear()===Y);
-  const cT = t => t==="VIA" ? TRY.filter(x=>state.units.has(x.u)).length : EVY.filter(e=>e.t===t && state.units.has(e.u)).length;
-  const cU = u => EVY.filter(e=>e.u===u && state.types.has(e.t)).length + (state.types.has("VIA") ? TRY.filter(x=>x.u===u).length : 0);
-  const num = n => loaded ? `<b class="fn">${n}</b>` : "";
-  filterGroup(document.getElementById("f-types"),state.types,Object.keys(TIPOS),"Todos",(t,on)=>`<button class="chipf t-${t}" data-k="${t}" aria-pressed="${on}"><span class="sw" style="background:var(--c)"></span>${esc(TIPOS[t])}${num(cT(t))}</button>`);
-  filterGroup(document.getElementById("f-units"),state.units,Object.keys(STATIC.un),"Todas",(u,on)=>`<button class="chipf" data-k="${u}" aria-pressed="${on}" title="${esc(city(u))}"><span class="sw" style="background:var(--u-${u})"></span>${esc(city(u))} <span class="uc">${SIG[u]}</span>${num(cU(u))}</button>`);
-  const lim = $f => $f && ($f.hidden = !off);
-  lim(document.getElementById("f-clear"));
+  const st = e => e.st||"Planejado";
+  const cT = t => t==="VIA" ? TRY.filter(x=>state.units.has(x.u)).length : EVY.filter(e=>e.t===t&&state.units.has(e.u)&&state.st.has(st(e))&&qOk(e)).length;
+  const cU = u => EVY.filter(e=>e.u===u&&state.types.has(e.t)&&state.st.has(st(e))&&qOk(e)).length + (state.types.has("VIA")?TRY.filter(x=>x.u===u).length:0);
+  const cS = s => EVY.filter(e=>st(e)===s&&state.types.has(e.t)&&state.units.has(e.u)&&qOk(e)).length;
+  const L = n => loaded ? n : null;
+  const depois = () => { savePrefs(); renderAll(); };
+  ddBuild(G("dd-t"), {label:"Eventos", allLabel:"Todos", sel:state.types, onChange:depois,
+    items:Object.keys(TIPOS).map(t=>({k:t, n:TIPOS[t], cls:"t-"+t, sw:"var(--c)", cnt:L(cT(t))}))});
+  empBuild(G("dd-e"), state.units, Object.keys(STATIC.un), depois, e => L(EVY.filter(x=>empDe(x.u)===e&&state.types.has(x.t)&&state.st.has(st(x))&&qOk(x)).length));
+  ddBuild(G("dd-u"), {label:"Unidades", allLabel:"Todas", sel:state.units, onChange:depois,
+    items:Object.keys(STATIC.un).map(u=>({k:u, n:city(u), sub:SIG[u], sw:`var(--u-${u})`, cnt:L(cU(u))}))});
+  ddBuild(G("dd-s"), {label:"Status", allLabel:"Todos", sel:state.st, onChange:depois,
+    items:STATUS.map(s=>({k:s, n:s, cnt:L(cS(s))}))});
+  const q=G("f-q"); if(q && document.activeElement!==q) q.value=state.q;
+  G("f-clear").hidden = !off;
+  const vistos = EV.filter(e=>inYear(e,Y)&&vis(e)).length;
+  G("f-sum").textContent = loaded ? (off ? `${vistos} de ${EVY.length} eventos em ${Y}` : `${EVY.length} eventos em ${Y}`) : "";
 }
 function stageOf(n){ return n<=1?1:n<=7?7:30; }
 function renderSide(){
@@ -1120,7 +1182,7 @@ function vAno(){
     h += `<div class="lane-l">${ut(u)}<span style="color:var(--u-${u})">${esc(city(u))}</span></div><div class="lane">`;
     for(let m=1;m<12;m++) h += `<span class="mtick" style="left:${pos(new Date(Y,m,1))}%"></span>`;
     if(state.types.has("VIA")) TR.filter(t=>t.u===u&&t.A.getFullYear()===Y).forEach(t=>{ h += `<span class="tv" title="Viagem ${dd(t.A)}–${dd(t.B)}" style="left:${pos(t.A)}%;width:${(diffDays(t.A,t.B)+1)/days*100}%"></span>`; });
-    EVY.filter(e=>e.u===u&&state.types.has(e.t)).forEach(e=>{ h += `<button class="b t-${e.t} ${e.st==="Cancelado"?"x-cancel":""}" data-d="${e.a}" title="${esc(TIPOS[e.t]+": "+e.n+" · "+dd(e.A)+(e.a!==e.b?"–"+dd(e.B):""))}" style="left:${pos(e.A)}%;width:${(diffDays(e.A,e.B)+1)/days*100}%"></button>`; });
+    EVY.filter(e=>e.u===u&&vis(e)).forEach(e=>{ h += `<button class="b t-${e.t} ${e.st==="Cancelado"?"x-cancel":""}" data-d="${e.a}" title="${esc(TIPOS[e.t]+": "+e.n+" · "+dd(e.A)+(e.a!==e.b?"–"+dd(e.B):""))}" style="left:${pos(e.A)}%;width:${(diffDays(e.A,e.B)+1)/days*100}%"></button>`; });
     if(REAL_TODAY.getFullYear()===Y) h += `<span class="today" style="left:${pos(REAL_TODAY)}%"></span>`;
     h += `</div>`;
   });
@@ -1574,7 +1636,8 @@ $("today").onclick=()=>{ state.cur=startDate(); render(); };
 $("add").onclick=()=>openForm(null);
 $("ftoggle").onclick=()=>{ const f=$("filters"), open=f.hidden; f.hidden=!open; $("ftoggle").setAttribute("aria-expanded",open); try{localStorage.setItem("gq27f",open?"1":"0");}catch(e){} };
 try{ if(localStorage.getItem("gq27f")!=="0"){ $("filters").hidden=false; $("ftoggle").setAttribute("aria-expanded","true"); } }catch(e){}
-$("f-clear").onclick=()=>{ Object.keys(TIPOS).forEach(t=>state.types.add(t)); Object.keys(STATIC.un).forEach(u=>state.units.add(u)); savePrefs(); renderAll(); };
+$("f-clear").onclick=()=>{ Object.keys(TIPOS).forEach(t=>state.types.add(t)); Object.keys(STATIC.un).forEach(u=>state.units.add(u)); STATUS.forEach(x=>state.st.add(x)); state.q=""; $("f-q").value=""; savePrefs(); renderAll(); };
+let qT=null; $("f-q").addEventListener("input",()=>{ clearTimeout(qT); qT=setTimeout(()=>{ state.q=$("f-q").value.trim(); renderAll(); },200); });
 document.addEventListener("keydown",e=>{ if(e.target.closest("input,textarea,select,dialog"))return; if(e.key==="ArrowLeft")step(-1); if(e.key==="ArrowRight")step(1); });
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(VIEWS[h]&&h!==state.view){ state.view=h; render(); } });
 const h0=location.hash.slice(1); if(VIEWS[h0]) state.view=h0;

@@ -69,9 +69,7 @@
         <input id="nu-email" type="email" placeholder="E-mail da pessoa" autocomplete="off">
         <input id="nu-name" placeholder="Nome" maxlength="80" autocomplete="off">
         <select id="nu-role"><option value="requester">Colaborador · vê e pede alterações</option><option value="viewer">Leitor · só vê</option></select>
-        <div style="grid-column:1/-1"><span class="note">Unidades que a pessoa vai ver (pode marcar várias):</span><div id="nu-units"></div></div>
-        <div style="grid-column:1/-1"><span class="note">Tópicos que a pessoa vai ver:</span><div id="nu-topics"></div></div>
-        <label class="note" style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" id="nu-trips" style="width:auto"> Vê as viagens</label>
+        <div style="grid-column:1/-1"><span class="note">O que a pessoa vai ver (marque um ou mais em cada lista):</span><div class="mflt" id="nu-flt"><div class="fdd" data-dd="t"></div><div class="fdd" data-dd="e"></div><div class="fdd" data-dd="u"></div><div class="fdd" data-dd="s"></div></div></div>
         <button class="btn primary" type="button" id="nu-add">Cadastrar e enviar link</button>
       </div>
       <div id="acct-list"></div>

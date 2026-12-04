@@ -320,10 +320,11 @@ dialog h2{font-size:20px}
 .pl .none{border:0;color:#777;display:block}
 .tbtns{display:block;margin-top:4px;font-size:12px}
 .tbtns .linkbtn{font-size:12px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:2px}
-.field[hidden],.tbtns[hidden]{display:none!important}
+.field[hidden],.tbtns[hidden],.tbtns [hidden]{display:none!important}
 .tline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tline input{flex:1 1 180px;min-width:0}
 .tsw{width:18px;height:18px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.rq-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tbase{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .tbase .tag{font-size:11.5px}
 .trow{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -954,7 +955,7 @@ html:root[data-theme="light"] #tema .lua{display:none}
     <h2 id="dlg-title">Novo evento</h2>
     <div class="fgrid">
       <div class="field"><label for="f-t">Tópico</label><select id="f-t"></select>
-        <span class="tbtns" id="f-tbtns" hidden><button type="button" class="linkbtn" id="f-tnew">+ Novo tópico</button> · <button type="button" class="linkbtn" id="f-tman">Gerenciar tópicos</button></span></div>
+        <span class="tbtns" id="f-tbtns" hidden><button type="button" class="linkbtn" id="f-tnew">+ Novo tópico</button><span id="f-tsep"> · </span><button type="button" class="linkbtn" id="f-tman">Gerenciar tópicos</button></span></div>
       <div class="field"><label for="f-u">Unidade</label><select id="f-u"></select></div>
       <div class="field full tnew" id="f-tnew-row" hidden><label for="f-tname">Nome do novo tópico</label>
         <div class="tline"><span class="tsw" id="f-tsw"></span><input id="f-tname" maxlength="40" placeholder="Ex.: Análises microbiológicas"><button type="button" class="btn primary" id="f-tadd">Criar tópico</button><button type="button" class="btn" id="f-tcancel">Cancelar</button></div></div>
@@ -1034,7 +1035,7 @@ const PRIO = {CERT:1,CLI:2,AI:3,FOR:4,PVI:5,TRE:6,VIA:7};
 const PLURAL = {CERT:"certificações",CLI:"aud. de clientes",AI:"auditorias internas",FOR:"aud. fornecedores",PVI:"PVIs",TRE:"treinamentos"};
 const PALETA = ["#e0457b","#7cb518","#c026d3","#e2553f","#4f5bd5","#c08a1a","#0d9488","#a0522d","#ec4899","#2e9e6b","#7c3aed","#d97706","#0891b2","#be123c"];
 const BASE_COR = ["#6fb2ff","#52e3f0","#62e0a1","#d9c2a6","#ffd36a","#c7a2ff","#ff9f73","#1f63d6","#13804f","#9a6c00","#6f45c9","#c0541b","#0a8197","#86653a"];
-let TOPICS = {}, topicStore = null;
+let TOPICS = {}, topicStore = null, propTopic = null;
 function hslHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))); return "#"+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,"0")).join(""); }
 function corLivre(){
   const usadas = new Set(Object.values(TOPICS).map(t=>String(t.c||"").toLowerCase()));
@@ -1057,8 +1058,9 @@ function setTopics(obj){
 }
 function fillTypes(){
   const sel=$("f-t"), v=sel.value;
-  sel.innerHTML = Object.entries(TIPOS).filter(([t])=>t!=="VIA").map(([t,n])=>`<option value="${t}">${esc(n)}</option>`).join("");
-  if(v && TIPOS[v]) sel.value=v;
+  sel.innerHTML = Object.entries(TIPOS).filter(([t])=>t!=="VIA").map(([t,n])=>`<option value="${t}">${esc(n)}</option>`).join("")
+    + (propTopic ? `<option value="__novo">${esc(propTopic.n)} (novo · aguarda aprovação)</option>` : "");
+  if(v && (TIPOS[v] || (v==="__novo" && propTopic))) sel.value=v;
 }
 async function saveTopics(obj){
   if(!topicStore) throw new Error("sem banco");
@@ -1356,6 +1358,7 @@ $("f-tadd").onclick = async () => {
   if(!n) return $("f-err").textContent="Escreva o nome do tópico.";
   const igual=Object.entries(TIPOS).find(([,x])=>x.toLowerCase()===n.toLowerCase());
   if(igual){ $("f-t").value=igual[0]; $("f-tnew-row").hidden=true; return toast("Esse tópico já existe: selecionado"); }
+  if(!isOwner){ propTopic={n,c:$("f-tsw").dataset.c||corLivre()}; fillTypes(); $("f-t").value="__novo"; $("f-tnew-row").hidden=true; $("f-err").textContent=""; return toast("Tópico sugerido: entra no sistema quando o pedido for aprovado"); }
   const id="X"+Date.now().toString(36).toUpperCase();
   $("f-tadd").disabled=true;
   try{ await saveTopics({...TOPICS,[id]:{n,c:$("f-tsw").dataset.c||corLivre()}}); $("f-t").value=id; $("f-tnew-row").hidden=true; $("f-err").textContent=""; toast(`Tópico “${n}” criado`); }
@@ -1371,7 +1374,8 @@ function openForm(e, day){
   $("f-reason-wrap").hidden = isOwner; $("f-reason").value = "";
   $("f-mode").textContent = isOwner ? "" : "Sua solicitação vai para avaliação do responsável pelo cronograma. Nada muda até ele aprovar.";
   $("f-save").textContent = isOwner ? "Salvar" : "Enviar solicitação";
-  $("f-tbtns").hidden = !(isOwner && topicStore); $("f-tnew-row").hidden = true; $("f-t").value = TIPOS[e?.t] ? e.t : "TRE"; $("f-u").value = e?.u || "VIN"; $("f-n").value = e?.n || "";
+  $("f-tbtns").hidden = !((isOwner && topicStore) || canRequest); $("f-tman").hidden = $("f-tsep").hidden = !isOwner; $("f-tnew").textContent = isOwner ? "+ Novo tópico" : "+ Sugerir novo tópico"; $("f-tadd").textContent = isOwner ? "Criar tópico" : "Usar este tópico";
+  propTopic = null; fillTypes(); $("f-tnew-row").hidden = true; $("f-t").value = TIPOS[e?.t] ? e.t : "TRE"; $("f-u").value = e?.u || "VIN"; $("f-n").value = e?.n || "";
   $("f-a").value = e?.a || day || key(state.cur); $("f-b").value = e?.b || day || key(state.cur);
   $("f-o").value = e?.o || ""; $("f-v").value = isDate(e?.v)?e.v:""; $("f-obs").value = e?.obs || "";
   $("f-st").value = e?.st || "Planejado"; $("f-r").value = e?.r || "";
@@ -1395,7 +1399,8 @@ $("form").addEventListener("submit", async ev => {
     const before = editing ? Object.fromEntries(Object.keys(FIELDS).map(k=>[k,editing[k]??null])) : null;
     if(before && Object.keys(FIELDS).every(k=>(before[k]??"")===(body[k]??""))) return $("f-err").textContent="Nenhuma informação foi alterada.";
     $("f-save").disabled = true;
-    try{ await sendRequest({kind:editing?"edit":"new",eventId:editing?.id||null,before,after:body,reason}); $("dlg").close(); toast("Solicitação enviada para avaliação"); }
+    const extra = body.t==="__novo" && propTopic ? {newTopic:propTopic} : {};
+    try{ await sendRequest({kind:editing?"edit":"new",eventId:editing?.id||null,before,after:body,reason,...extra}); $("dlg").close(); toast("Solicitação enviada para avaliação"); }
     catch(e){ $("f-err").textContent="Não foi possível enviar a solicitação. Tente de novo."; }
     finally{ $("f-save").disabled=false; }
     return;
@@ -1440,7 +1445,22 @@ async function decide(uid, rid, approve){
   try{
     if(approve){
       if(r.kind==="delete"){ if(r.eventId) await db.collection("events").doc(r.eventId).delete(); }
-      else { const ref = r.kind==="edit"&&r.eventId ? db.collection("events").doc(r.eventId) : db.collection("events").doc(); await ref.set({...r.after, by:uid, at:new Date().toISOString()}); }
+      else {
+        let after = {...r.after};
+        if(after.t==="__novo" && r.newTopic?.n){
+          const n = String(r.newTopic.n).trim();
+          let id = Object.keys(TIPOS).find(k=>TIPOS[k].toLowerCase()===n.toLowerCase());
+          if(!id){
+            id = "X"+Date.now().toString(36).toUpperCase();
+            const usadas = new Set(Object.values(TOPICS).map(t=>String(t.c||"").toLowerCase()));
+            const c = /^#[0-9a-f]{6}$/i.test(r.newTopic.c||"") && !usadas.has(r.newTopic.c.toLowerCase()) ? r.newTopic.c : corLivre();
+            await saveTopics({...TOPICS,[id]:{n,c}});
+          }
+          after.t = id;
+        }
+        if(!TIPOS[after.t]) after.t = "TRE";
+        const ref = r.kind==="edit"&&r.eventId ? db.collection("events").doc(r.eventId) : db.collection("events").doc(); await ref.set({...after, by:uid, at:new Date().toISOString()});
+      }
     }
     const answer = approve ? "" : (document.getElementById("ans-"+rid)?.value.trim()||"");
     const items = all.map(({uid:_,...x})=>x.rid===rid?{...x,status:approve?"approved":"rejected",answer,decidedAt:new Date().toISOString()}:x);
@@ -1463,7 +1483,13 @@ function renderRequests(){
     const who = isOwner ? (profiles[r.uid]?.name || "Alguém") : "Você";
     let diff = "";
     if(r.kind==="edit") diff = Object.keys(FIELDS).filter(k=>(r.before?.[k]??"")!==(r.after?.[k]??"")).map(k=>`<span>${FIELDS[k]}: <s>${esc(fmtField(k,r.before?.[k]))}</s> → <b>${esc(fmtField(k,r.after?.[k]))}</b></span>`).join("");
-    else if(r.kind==="new") diff = `<span><b>${esc(fmtField("t",r.after.t))}</b> · ${esc(city(r.after.u))} · ${esc(fmtField("a",r.after.a))}${r.after.b!==r.after.a?" a "+esc(fmtField("b",r.after.b)):""}</span>`;
+    else if(r.kind==="new"){
+      const A=r.after||{}, tn = A.t==="__novo" ? (r.newTopic?.n||"Novo tópico") : fmtField("t",A.t);
+      diff = `<span class="rq-top"><span class="tag t-${esc(A.t)}"${A.t==="__novo"&&r.newTopic?.c?` style="--c:${esc(r.newTopic.c)};--cb:color-mix(in srgb,${esc(r.newTopic.c)} 20%,transparent)"`:""}>${esc(tn)}</span>${A.t==="__novo"?` <i class="note">tópico novo, criado ao aprovar</i>`:""}</span>`
+        + `<span>${esc(STATIC.un[A.u]?.n||city(A.u))} · ${esc(fmtField("a",A.a))}${A.b&&A.b!==A.a?" a "+esc(fmtField("b",A.b)):""}</span>`
+        + (A.o?`<span>Responsável: ${esc(A.o)}</span>`:"") + (A.st&&A.st!=="Planejado"?`<span>Status: ${esc(A.st)}</span>`:"")
+        + (isDate(A.v)?`<span>Certificado vence: ${esc(fmtField("v",A.v))}</span>`:"") + (A.obs?`<span>Obs.: ${esc(A.obs)}</span>`:"");
+    }
     else diff = `<span>Excluir: <b>${esc(nm)}</b> (${esc(fmtField("a",r.before?.a))})</span>`;
     const btns = isOwner && r.status==="pending" ? `<input class="field" id="ans-${esc(r.rid)}" placeholder="Resposta (opcional, ao recusar)" style="border:1px solid var(--line);border-radius:6px;padding:5px;background:var(--bg)"><div class="btns"><button class="btn primary" data-ok="${esc(r.uid)}|${esc(r.rid)}">Aprovar e aplicar</button><button class="btn danger" data-no="${esc(r.uid)}|${esc(r.rid)}">Recusar</button></div>` : "";
     return `<div class="req"><div class="h"><span class="who">${esc(who)} · ${KIND[r.kind]||""}</span><span class="pill ${esc(r.status)}">${STLBL[r.status]||""}</span></div>${r.kind!=="delete"?`<span>${esc(nm)}</span>`:""}<div class="diff">${diff}</div><span class="note">Motivo: ${esc(r.reason)}</span>${r.answer?`<span class="note">Resposta: ${esc(r.answer)}</span>`:""}<span class="note">${r.at?esc(new Date(r.at).toLocaleString("pt-BR")):""}</span>${btns}</div>`;

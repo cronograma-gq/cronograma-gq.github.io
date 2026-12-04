@@ -1282,7 +1282,8 @@ $("form").addEventListener("submit", async ev => {
     if(clash.length) setTimeout(()=>toast(`Atenção: mesmo período de ${clash.map(c=>city(c.u)).join(", ")}`),2700);
     state.cur = pd(body.a);
   }catch(e){
-    if(e?.code==="invalid_argument"){ canWrite=false; applyPerm(); $("f-err").textContent="Você tem acesso só de leitura a este calendário."; }
+    if(e?.code==="invalid_argument" && !isOwner){ canWrite=false; applyPerm(); $("f-err").textContent="Você tem acesso só de leitura a este calendário."; }
+    else if(isOwner && rev) $("f-err").textContent="O evento foi salvo, mas o pedido não pôde ser marcado como aprovado. Recarregue a página (Ctrl+F5) e tente de novo.";
     else $("f-err").textContent="Não foi possível salvar agora. Verifique a conexão e tente de novo.";
   }finally{ $("f-save").disabled=false; }
 });

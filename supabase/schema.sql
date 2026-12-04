@@ -104,7 +104,7 @@ drop policy if exists req_read on public.requests;
 drop policy if exists req_insert on public.requests;
 drop policy if exists req_update on public.requests;
 create policy req_read   on public.requests for select using (is_owner() or (uid = auth.uid() and is_member()));
-create policy req_insert on public.requests for insert with check (uid = auth.uid() and my_role() = 'requester');
+create policy req_insert on public.requests for insert with check (is_owner() or (uid = auth.uid() and my_role() = 'requester'));
 create policy req_update on public.requests for update
   using (is_owner() or (uid = auth.uid() and my_role() = 'requester'))
   with check (is_owner() or (uid = auth.uid() and my_role() = 'requester'));

@@ -113,6 +113,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fgroup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
 .flabel{font-family:var(--f-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:64px}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
+.chipf .fn{font-family:var(--f-mono);font-size:10px;min-width:18px;padding:1px 5px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent);text-align:center}
+.fhint{flex-basis:100%;justify-content:space-between}
+button.stat{font:inherit;cursor:pointer}
+button.stat:hover{filter:brightness(1.08)}
+button.stat[aria-pressed="true"]{outline:2px solid var(--c);outline-offset:1px}
 .chipf{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chipf[aria-pressed="false"]{opacity:.4;text-decoration:line-through}
 .chipf .sw{width:10px;height:10px;border-radius:3px}
@@ -928,6 +933,7 @@ html:root[data-theme="light"] #tema .lua{display:none}
     <div class="filters" id="filters" hidden>
       <div class="fgroup"><span class="flabel">Eventos</span><div class="fchips" id="f-types"></div></div>
       <div class="fgroup"><span class="flabel">Unidades</span><div class="fchips" id="f-units"></div></div>
+      <div class="fgroup fhint"><span class="note">Clique para ver só um item; clique em outros para somar. Os números são do ano.</span><button type="button" class="linkbtn" id="f-clear" hidden>Limpar filtros</button></div>
     </div>
   </div>
 
@@ -1178,8 +1184,13 @@ function renderStats(){
   const c = t => EVY.filter(e=>e.t===t).length;
   const away = TRY.reduce((s,t)=>s+diffDays(t.A,t.B)+1,0);
   document.getElementById("stats").innerHTML = loaded ?
-    Object.keys(TIPOS).filter(t=>t!=="VIA").map(t=>[t,PLURAL[t]||TIPOS[t].toLowerCase()]).filter(([t])=>c(t)).map(([t,l])=>`<span class="stat t-${t}"><i style="background:var(--c)"></i><b>${c(t)}</b>${l}</span>`).join("")+
-    (TRY.length?`<span class="stat t-VIA"><i style="background:var(--c)"></i><b>${TRY.length}</b>viagens · ${away} dias fora</span>`:"") : "";
+    Object.keys(TIPOS).filter(t=>t!=="VIA").map(t=>[t,PLURAL[t]||TIPOS[t].toLowerCase()]).filter(([t])=>c(t)).map(([t,l])=>`<button type="button" class="stat t-${t}" data-st="${t}" aria-pressed="${state.types.size<Object.keys(TIPOS).length&&state.types.has(t)}" title="Ver só: ${esc(TIPOS[t])}"><i style="background:var(--c)"></i><b>${c(t)}</b>${esc(l)}</button>`).join("")+
+    (TRY.length&&TIPOS.VIA?`<button type="button" class="stat t-VIA" data-st="VIA" aria-pressed="${state.types.size<Object.keys(TIPOS).length&&state.types.has("VIA")}" title="Ver só: viagens"><i style="background:var(--c)"></i><b>${TRY.length}</b>viagens · ${away} dias fora</button>`:"") : "";
+  document.querySelectorAll("#stats [data-st]").forEach(b=>b.onclick=()=>{
+    const t=b.dataset.st, all=Object.keys(TIPOS), so=state.types.size===1&&state.types.has(t);
+    state.types.clear(); (so?all:[t]).forEach(x=>state.types.add(x));
+    savePrefs(); renderAll();
+  });
 }
 function filterGroup(el,set,all,allLabel,chip){
   const full = set.size===all.length;
@@ -1198,8 +1209,14 @@ function renderFilters(){
   const bd=document.getElementById("fbadge");
   bd.hidden=!off; bd.textContent=off;
   document.getElementById("ftoggle").title = off ? `Filtrando: ${state.types.size<nT?[...state.types].map(t=>TIPOS[t]).join(", "):"todos os eventos"} · ${state.units.size<nU?[...state.units].map(u=>SIG[u]).join(", "):"todas as unidades"}` : "Filtros";
-  filterGroup(document.getElementById("f-types"),state.types,Object.keys(TIPOS),"Todos",(t,on)=>`<button class="chipf t-${t}" data-k="${t}" aria-pressed="${on}"><span class="sw" style="background:var(--c)"></span>${TIPOS[t]}</button>`);
-  filterGroup(document.getElementById("f-units"),state.units,Object.keys(STATIC.un),"Todas",(u,on)=>`<button class="chipf" data-k="${u}" aria-pressed="${on}" style="color:var(--u-${u})"><span class="sw" style="background:var(--u-${u})"></span>${esc(city(u))} <span class="uc">${SIG[u]}</span></button>`);
+  const Y=YR(), EVY=EV.filter(e=>inYear(e,Y)), TRY=TR.filter(t=>t.A.getFullYear()===Y);
+  const cT = t => t==="VIA" ? TRY.filter(x=>state.units.has(x.u)).length : EVY.filter(e=>e.t===t && state.units.has(e.u)).length;
+  const cU = u => EVY.filter(e=>e.u===u && state.types.has(e.t)).length + (state.types.has("VIA") ? TRY.filter(x=>x.u===u).length : 0);
+  const num = n => loaded ? `<b class="fn">${n}</b>` : "";
+  filterGroup(document.getElementById("f-types"),state.types,Object.keys(TIPOS),"Todos",(t,on)=>`<button class="chipf t-${t}" data-k="${t}" aria-pressed="${on}"><span class="sw" style="background:var(--c)"></span>${esc(TIPOS[t])}${num(cT(t))}</button>`);
+  filterGroup(document.getElementById("f-units"),state.units,Object.keys(STATIC.un),"Todas",(u,on)=>`<button class="chipf" data-k="${u}" aria-pressed="${on}" style="color:var(--u-${u})" title="${esc(city(u))}"><span class="sw" style="background:var(--u-${u})"></span>${esc(city(u))} <span class="uc">${SIG[u]}</span>${num(cU(u))}</button>`);
+  const lim = $f => $f && ($f.hidden = !off);
+  lim(document.getElementById("f-clear"));
 }
 function stageOf(n){ return n<=1?1:n<=7?7:30; }
 function renderSide(){
@@ -1350,7 +1367,7 @@ function render(){
   el.querySelectorAll("[data-m]").forEach(x=>{ const go=()=>{ state.cur=new Date(YR(),+x.dataset.m,1); setView("mes"); }; x.onclick=go; x.onkeydown=e=>{if(e.key==="Enter")go();}; });
   el.classList.remove("view"); void el.offsetWidth; el.classList.add("view");
 }
-function renderAll(){ renderStats(); renderSide(); render(); }
+function renderAll(){ renderStats(); renderFilters(); renderSide(); render(); }
 function setView(v){ state.view=v; if(location.hash!=="#"+v) history.replaceState(null,"","#"+v); render(); }
 
 // ---------- formulário ----------
@@ -1694,7 +1711,8 @@ $("year").onchange=()=>{ const y=+$("year").value, d=state.cur; state.cur=new Da
 $("today").onclick=()=>{ state.cur=startDate(); render(); };
 $("add").onclick=()=>openForm(null);
 $("ftoggle").onclick=()=>{ const f=$("filters"), open=f.hidden; f.hidden=!open; $("ftoggle").setAttribute("aria-expanded",open); try{localStorage.setItem("gq27f",open?"1":"0");}catch(e){} };
-try{ if(localStorage.getItem("gq27f")==="1"){ $("filters").hidden=false; $("ftoggle").setAttribute("aria-expanded","true"); } }catch(e){}
+try{ if(localStorage.getItem("gq27f")!=="0"){ $("filters").hidden=false; $("ftoggle").setAttribute("aria-expanded","true"); } }catch(e){}
+$("f-clear").onclick=()=>{ Object.keys(TIPOS).forEach(t=>state.types.add(t)); Object.keys(STATIC.un).forEach(u=>state.units.add(u)); savePrefs(); renderAll(); };
 document.addEventListener("keydown",e=>{ if(e.target.closest("input,textarea,select,dialog"))return; if(e.key==="ArrowLeft")step(-1); if(e.key==="ArrowRight")step(1); });
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(VIEWS[h]&&h!==state.view){ state.view=h; render(); } });
 const h0=location.hash.slice(1); if(VIEWS[h0]) state.view=h0;

@@ -1411,7 +1411,7 @@ $("form").addEventListener("submit", async ev => {
   body.by = myId; body.at = new Date().toISOString();
   $("f-save").disabled = true;
   try{
-    const ref = editing ? db.collection("events").doc(editing.id) : db.collection("events").doc();
+    const ref = editing ? db.collection("events").doc(editing.id) : db.collection("events").doc(rev ? "r"+rev.rid : undefined);
     await ref.set(body);
     if(rev){
       const mud = Object.keys(FIELDS).filter(k=>(rev.r.after?.[k]??"")!==(body[k]??"") && !(k==="t"&&rev.r.after?.t==="__novo")).map(k=>FIELDS[k]);
@@ -1496,7 +1496,7 @@ async function decide(uid, rid, approve){
           after.t = id;
         }
         if(!TIPOS[after.t]) after.t = "TRE";
-        const ref = r.kind==="edit"&&r.eventId ? db.collection("events").doc(r.eventId) : db.collection("events").doc(); await ref.set({...after, by:uid, at:new Date().toISOString()});
+        const ref = r.kind==="edit"&&r.eventId ? db.collection("events").doc(r.eventId) : db.collection("events").doc("r"+r.rid); await ref.set({...after, by:uid, at:new Date().toISOString()});
       }
     }
     const answer = approve ? "" : (document.getElementById("ans-"+rid)?.value.trim()||"");
@@ -1799,7 +1799,15 @@ renderFilters(); renderAll();
     doc(path) {
       const uid = path.split("/")[1];
       return {
-        async set(v) { const { error } = await sb.from("requests").upsert({ uid, items: v.items, updated_at: new Date().toISOString() }); if (error) throw mapErr(error); refresh(); },
+        async set(v) {
+          const row = { uid, items: v.items, updated_at: new Date().toISOString() };
+          if (me && uid !== me.id) {
+            const { data, error } = await sb.from("requests").update(row).eq("uid", uid).select("uid");
+            if (error) throw mapErr(error);
+            if (!data?.length) throw new Error("pedido não encontrado");
+          } else { const { error } = await sb.from("requests").upsert(row); if (error) throw mapErr(error); }
+          refresh();
+        },
         onSnapshot(cb) { subs.mine.push({ cb, uid }); refresh(); return () => {}; },
       };
     },

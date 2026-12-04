@@ -115,7 +115,15 @@
     doc(path) {
       const uid = path.split("/")[1];
       return {
-        async set(v) { const { error } = await sb.from("requests").upsert({ uid, items: v.items, updated_at: new Date().toISOString() }); if (error) throw mapErr(error); refresh(); },
+        async set(v) {
+          const row = { uid, items: v.items, updated_at: new Date().toISOString() };
+          if (me && uid !== me.id) {
+            const { data, error } = await sb.from("requests").update(row).eq("uid", uid).select("uid");
+            if (error) throw mapErr(error);
+            if (!data?.length) throw new Error("pedido não encontrado");
+          } else { const { error } = await sb.from("requests").upsert(row); if (error) throw mapErr(error); }
+          refresh();
+        },
         onSnapshot(cb) { subs.mine.push({ cb, uid }); refresh(); return () => {}; },
       };
     },

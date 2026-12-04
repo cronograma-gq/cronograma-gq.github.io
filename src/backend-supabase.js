@@ -128,6 +128,7 @@
       };
     },
   };
+  topicSetter = async (id, t) => { const { error } = await sb.rpc("set_event_topic", { p_id: id, p_t: t }); if (error) throw error; refresh(); };
   topicStore = { save: async v => { const { error } = await sb.from("meta").upsert({ key: "topics", value: v }); if (error) throw mapErr(error); } };
   user = { profiles: async ids => { const { data } = await sb.rpc("member_names", { ids }); return Object.fromEntries((data || []).map(r => [r.user_id, { name: r.name }])); } };
   saveFile = async (filename, data, mime) => {
@@ -192,14 +193,14 @@
   }
   async function loadUsers() {
     const [{ data: mem }, { data: asks }] = await Promise.all([
-      sb.from("members").select("email,name,role,units,trips,last_seen,invited_at").order("role").order("name"),
+      sb.from("members").select("email,name,role,units,trips,topic_edit,last_seen,invited_at").order("role").order("name"),
       sb.from("access_requests").select("email,name,at").order("at"),
     ]);
     A("acct-asks").innerHTML = (asks || []).length ? `<p class="note" style="margin:0 0 4px"><b>Pedidos de acesso</b></p>` + asks.map(a => `<div class="mrow"><div><b>${esc(a.name || "")}</b><div class="e">${esc(a.email)}</div></div><button class="btn primary" type="button" data-ok="${esc(a.email)}" data-nm="${esc(a.name || "")}">Liberar</button><button class="btn" type="button" data-ign="${esc(a.email)}">Ignorar</button></div>`).join("") : "";
     A("acct-list").innerHTML = (mem || []).map(m => `<div class="mrow"><div><b>${esc(m.name || "—")}</b><div class="e">${esc(m.email)} · ${m.last_seen ? "último acesso " + new Date(m.last_seen).toLocaleDateString("pt-BR") : "ainda não entrou"}</div></div>` +
       (m.role === "owner" ? `<span class="note">Dono</span><span></span>` :
         `<select data-role="${esc(m.email)}" aria-label="Acesso de ${esc(m.name || m.email)}"><option value="requester"${m.role === "requester" ? " selected" : ""}>Colaborador</option><option value="viewer"${m.role === "viewer" ? " selected" : ""}>Leitor</option></select><button class="btn danger" type="button" data-del="${esc(m.email)}" aria-label="Remover">✕</button>`) + `</div>` +
-      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div><label class="mtrip note"><input type="checkbox" data-trips="${esc(m.email)}"${m.trips ? " checked" : ""}> Vê as viagens</label>` : "") +
+      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div><label class="mtrip note"><input type="checkbox" data-trips="${esc(m.email)}"${m.trips ? " checked" : ""}> Vê as viagens <span style="margin-left:14px"></span><input type="checkbox" data-tedit="${esc(m.email)}"${m.topic_edit ? " checked" : ""}> Pode mudar o tópico</label>` : "") +
       (m.role !== "owner" && !m.last_seen ? `<button class="linkbtn" type="button" data-resend="${esc(m.email)}" data-nm="${esc(m.name || "")}">Reenviar link para ${esc(m.email)}</button>` : "")).join("");
     const dot = A("acct-dot"); if (dot) { dot.hidden = !(asks || []).length; dot.textContent = (asks || []).length; }
     A("acct-asks").querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => {
@@ -220,6 +221,10 @@
     A("acct-list").querySelectorAll("[data-trips]").forEach(c => c.onchange = async () => {
       const { error } = await sb.from("members").update({ trips: c.checked }).eq("email", c.dataset.trips);
       toast(error ? "Não foi possível salvar" : (c.checked ? "Agora vê as viagens" : "Viagens ocultas para esta pessoa"));
+    });
+    A("acct-list").querySelectorAll("[data-tedit]").forEach(c => c.onchange = async () => {
+      const { error } = await sb.from("members").update({ topic_edit: c.checked }).eq("email", c.dataset.tedit);
+      toast(error ? "Não foi possível salvar" : (c.checked ? "Pode mudar o tópico dos eventos" : "Mudança de tópico só por pedido"));
     });
     A("acct-list").querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
       if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Remover?"; return; }
@@ -276,7 +281,7 @@
     renderFilters();
     A("auth").hidden = true; A("app").hidden = false;
     $("csv").hidden = false; ICS_OK = true; $("ics").hidden = false;
-    myId = me.id; isOwner = me.role === "owner"; canRequest = me.role === "requester";
+    myId = me.id; isOwner = me.role === "owner"; canRequest = me.role === "requester"; canTopic = isOwner || !!me.topic_edit;
     acctButton();
     applyPerm();
     if (isOwner) {

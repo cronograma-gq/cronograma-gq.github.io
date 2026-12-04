@@ -123,6 +123,29 @@ grant execute on function public.claim_member(), public.member_names(uuid[]) to 
 
 -- o dono do sistema é cadastrado no seed.sql (fora do repositório)
 -- Acesso por unidade: o dono escolhe, para cada pessoa, quais unidades ela vê (várias).
+-- topic_edit = true -> a pessoa pode trocar o tópico de eventos que ela vê (o dono sempre pode)
+alter table public.members add column if not exists topic_edit boolean not null default false;
+
+create or replace function public.set_event_topic(p_id text, p_t text) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not (is_owner() or exists (select 1 from members where email = jwt_email() and topic_edit)) then
+    raise exception 'sem permissão para mudar o tópico';
+  end if;
+  if not (p_t in ('CERT','CLI','AI','FOR','PVI','TRE')
+          or coalesce((select value from meta where key = 'topics') ? p_t, false)) then
+    raise exception 'tópico inexistente';
+  end if;
+  update events
+     set data = data || jsonb_build_object('t', p_t, 'by', auth.uid()::text,
+                 'at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
+         updated_at = now()
+   where id = p_id and can_see_unit(data->>'u');
+  if not found then raise exception 'evento não encontrado'; end if;
+end $$;
+revoke all on function public.set_event_topic(text, text) from public, anon;
+grant execute on function public.set_event_topic(text, text) to authenticated;
+
 -- trips = true -> a pessoa vê as viagens (o dono sempre vê)
 alter table public.members add column if not exists trips boolean not null default false;
 -- units = null  -> todas as unidades;  units = '{VIN,FSA}' -> só essas.
@@ -146,7 +169,7 @@ begin
   update members set user_id = auth.uid(), last_seen = now()
    where email = jwt_email() returning * into r;
   if r.email is null then return null; end if;
-  return json_build_object('role', r.role, 'name', r.name, 'email', r.email, 'units', r.units, 'trips', r.trips);
+  return json_build_object('role', r.role, 'name', r.name, 'email', r.email, 'units', r.units, 'trips', r.trips, 'topic_edit', r.topic_edit);
 end $$;
 grant execute on function public.claim_member(), public.my_units(), public.can_see_unit(text) to authenticated;
 select 'ok' as unidades;

@@ -899,7 +899,7 @@ const PRIO = {CERT:1,CLI:2,AI:3,FOR:4,PVI:5,TRE:6,VIA:7};
 const PLURAL = {CERT:"certificações",CLI:"aud. de clientes",AI:"auditorias internas",FOR:"aud. fornecedores",PVI:"PVIs",TRE:"treinamentos"};
 const PALETA = ["#e0457b","#7cb518","#c026d3","#e2553f","#4f5bd5","#c08a1a","#0d9488","#a0522d","#ec4899","#2e9e6b","#7c3aed","#d97706","#0891b2","#be123c"];
 const BASE_COR = ["#6fb2ff","#52e3f0","#62e0a1","#d9c2a6","#ffd36a","#c7a2ff","#ff9f73","#1f63d6","#13804f","#9a6c00","#6f45c9","#c0541b","#0a8197","#86653a"];
-let TOPICS = {}, topicStore = null, propTopic = null;
+let TOPICS = {}, topicStore = null, propTopic = null, canTopic = false, topicSetter = null;
 function hslHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))); return "#"+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,"0")).join(""); }
 function corLivre(){
   const usadas = new Set(Object.values(TOPICS).map(t=>String(t.c||"").toLowerCase()));
@@ -1155,7 +1155,7 @@ function vDia(){
     const e=x.e, dia=diffDays(e.A,d)+1, tot=diffDays(e.A,e.B)+1;
     const passos=[...(INSTR[e.t]||INSTR_GEN)[30],...(INSTR[e.t]||INSTR_GEN)[7],...(e.t==="CERT"?Object.entries(EXTRA).filter(([kk])=>e.n.toLowerCase().includes(kk.toLowerCase())).map(([,v])=>v):[])];
     const by = e.by && profiles[e.by] ? (profiles[e.by].name||"alguém") : "";
-    h += `<article class="dcard t-${e.t}"><div class="row">${(isOwner||canRequest)?`<button type="button" class="tag tagbtn" data-tchg="${esc(e.id)}" title="${isOwner?"Mudar o tópico deste evento":"Pedir mudança de tópico"}">${esc(TIPOS[e.t])} ▾</button>`:`<span class="tag">${esc(TIPOS[e.t])}</span>`}${tot>1?`<span class="note" style="margin-left:6px">dia ${dia} de ${tot}</span>`:""}<span style="display:flex;gap:6px;flex-wrap:wrap">${ICS_OK?`<button class="btn" data-ics="${esc(e.id)}" title="Adicionar este evento ao meu Outlook">+ Outlook</button>`:""}${canWrite?`<button class="btn" data-edit="${esc(e.id)}">${EDIT_LBL}</button>`:""}</span></div><h2>${ut(e.u)}${esc(e.n)}</h2>
+    h += `<article class="dcard t-${e.t}"><div class="row">${(isOwner||canRequest)?`<button type="button" class="tag tagbtn" data-tchg="${esc(e.id)}" title="${isOwner||canTopic?"Mudar o tópico deste evento":"Pedir mudança de tópico"}">${esc(TIPOS[e.t])} ▾</button>`:`<span class="tag">${esc(TIPOS[e.t])}</span>`}${tot>1?`<span class="note" style="margin-left:6px">dia ${dia} de ${tot}</span>`:""}<span style="display:flex;gap:6px;flex-wrap:wrap">${ICS_OK?`<button class="btn" data-ics="${esc(e.id)}" title="Adicionar este evento ao meu Outlook">+ Outlook</button>`:""}${canWrite?`<button class="btn" data-edit="${esc(e.id)}">${EDIT_LBL}</button>`:""}</span></div><h2>${ut(e.u)}${esc(e.n)}</h2>
       <div class="meta"><span>Unidade: <b style="color:var(--u-${e.u})">${esc(u.n)}</b></span><span>Período: <b class="mono">${dd(e.A)}${tot>1?" a "+dd(e.B):""}</b></span>${e.o?`<span>Responsável: <b>${esc(e.o)}</b></span>`:""}${isDate(e.v)?`<span>Certificado vence: <b class="mono">${dd(pd(e.v))}/${e.v.slice(0,4)}</b></span>`:""}${e.st?`<span>Status: <b>${esc(e.st)}</b></span>`:""}${e.r?`<span>Resultado: <b>${esc(e.r)}</b></span>`:""}${e.u!=="VIN"?`<span>Deslocamento: <b>${esc(u.m)}, ~${u.h}h</b></span>`:""}</div>
       ${e.obs?`<div class="note">${esc(e.obs)}</div>`:""}
       ${e.B>=REAL_TODAY&&e.st!=="Cancelado"?`<div><b>Checklist de preparação</b><ul>${passos.map(p=>`<li>${esc(p)}</li>`).join("")}</ul></div>`:""}
@@ -1330,11 +1330,12 @@ async function markRequest(uid, rid, status, answer){
 // ---------- trocar o tópico de um evento já no calendário ----------
 function trocarTopico(b){
   const e = EV.find(x=>x.id===b.dataset.tchg); if(!e) return;
-  if(!isOwner){ openForm(e); setTimeout(()=>$("f-t").focus(),50); return; }
+  const direto = isOwner || (canTopic && topicSetter);
+  if(!direto){ openForm(e); setTimeout(()=>$("f-t").focus(),50); return; }
   const sel = document.createElement("select");
   sel.className = "tagsel"; sel.setAttribute("aria-label","Tópico do evento");
   sel.innerHTML = Object.entries(TIPOS).filter(([t])=>t!=="VIA").map(([t,n])=>`<option value="${t}"${t===e.t?" selected":""}>${esc(n)}</option>`).join("")
-    + (topicStore ? `<option value="__criar">+ Novo tópico…</option>` : "");
+    + (isOwner && topicStore ? `<option value="__criar">+ Novo tópico…</option>` : "");
   b.replaceWith(sel); sel.focus();
   let feito = false;
   const voltar = () => { if(!feito){ feito = true; render(); } };
@@ -1347,7 +1348,7 @@ function trocarTopico(b){
     const raw = Object.fromEntries(Object.keys(FIELDS).map(k=>[k, e[k] ?? null]));
     if(e.src) raw.src = e.src;
     const body = {...raw, t: sel.value, by: myId, at: new Date().toISOString()};
-    try{ await db.collection("events").doc(e.id).set(body); toast(`Tópico alterado para “${TIPOS[sel.value]}”`); }
+    try{ if(isOwner) await db.collection("events").doc(e.id).set(body); else await topicSetter(e.id, sel.value); toast(`Tópico alterado para “${TIPOS[sel.value]}”`); }
     catch(err){ console.error("[GQ] tópico", err); toast("Não foi possível mudar o tópico: "+(err?.message||err?.code||"erro")); render(); }
   });
 }

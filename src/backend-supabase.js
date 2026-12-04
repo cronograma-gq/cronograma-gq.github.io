@@ -143,9 +143,11 @@
   let me = null, ALL_UN = {};
   const unitChips = (sel, key) => `<div class="uchips" data-uk="${esc(key)}"><button type="button" class="chipf all" data-u="*" aria-pressed="${!sel}">Todas</button>` +
     Object.entries(ALL_UN).map(([u, x]) => `<button type="button" class="chipf" data-u="${u}" aria-pressed="${!sel || sel.includes(u)}" style="color:var(--u-${u})" title="${esc(x.n)}"><span class="sw" style="background:var(--u-${u})"></span>${esc(SIG[u])}</button>`).join("") + `</div>`;
+  const topicChips = (sel, key) => `<div class="tchips" data-tk="${esc(key)}"><button type="button" class="chipf all" data-u="*" aria-pressed="${!sel}">Todos</button>` +
+    Object.entries(TIPOS).filter(([t]) => t !== "VIA").map(([t, n]) => `<button type="button" class="chipf t-${t}" data-u="${t}" aria-pressed="${!sel || sel.includes(t)}" style="color:var(--c)"><span class="sw" style="background:var(--c)"></span>${esc(n)}</button>`).join("") + `</div>`;
   function readChips(box) {
     const on = [...box.querySelectorAll("[data-u]:not([data-u='*'])")].filter(b => b.getAttribute("aria-pressed") === "true").map(b => b.dataset.u);
-    return on.length === Object.keys(ALL_UN).length ? null : on;
+    return on.length === box.querySelectorAll("[data-u]:not([data-u='*'])").length ? null : on;
   }
   function wireChips(box, onChange) {
     box.querySelectorAll("[data-u]").forEach(b => b.onclick = () => {
@@ -175,9 +177,9 @@
   const ROLE = { owner: "Responsável (dono)", requester: "Colaborador · vê e pede alterações", viewer: "Leitor · só vê" };
   async function openAcct() {
     A("acct-err").textContent = ""; A("acct-pw1").value = A("acct-pw2").value = "";
-    A("acct-me").innerHTML = `<b>${esc(me.name || "")}</b> · ${esc(me.email)}<br>${esc(ROLE[me.role] || "")}` + (me.role !== "owner" ? `<br>Unidades: ${esc(Array.isArray(me.units) && me.units.length ? me.units.map(u => ALL_UN[u]?.n || u).join(", ") : "todas")}` : "");
+    A("acct-me").innerHTML = `<b>${esc(me.name || "")}</b> · ${esc(me.email)}<br>${esc(ROLE[me.role] || "")}` + (me.role !== "owner" ? `<br>Unidades: ${esc(Array.isArray(me.units) && me.units.length ? me.units.map(u => ALL_UN[u]?.n || u).join(", ") : "todas")}<br>Tópicos: ${esc(Array.isArray(me.topics) && me.topics.length ? me.topics.map(t => TIPOS[t] || t).join(", ") : "todos")}` : "");
     A("acct-users").hidden = me.role !== "owner";
-    if (me.role === "owner") { if (!A("nu-units").firstChild) { A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips")); } await loadUsers(); }
+    if (me.role === "owner") { if (!A("nu-units").firstChild) { A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips")); } A("nu-topics").innerHTML = topicChips(null, "novo"); wireChips(A("nu-topics").querySelector(".tchips")); await loadUsers(); }
     A("acctdlg").showModal();
   }
   A("acct-pw-save").onclick = async () => {
@@ -193,14 +195,14 @@
   }
   async function loadUsers() {
     const [{ data: mem }, { data: asks }] = await Promise.all([
-      sb.from("members").select("email,name,role,units,trips,topic_edit,last_seen,invited_at").order("role").order("name"),
+      sb.from("members").select("email,name,role,units,topics,trips,topic_edit,last_seen,invited_at").order("role").order("name"),
       sb.from("access_requests").select("email,name,at").order("at"),
     ]);
     A("acct-asks").innerHTML = (asks || []).length ? `<p class="note" style="margin:0 0 4px"><b>Pedidos de acesso</b></p>` + asks.map(a => `<div class="mrow"><div><b>${esc(a.name || "")}</b><div class="e">${esc(a.email)}</div></div><button class="btn primary" type="button" data-ok="${esc(a.email)}" data-nm="${esc(a.name || "")}">Liberar</button><button class="btn" type="button" data-ign="${esc(a.email)}">Ignorar</button></div>`).join("") : "";
     A("acct-list").innerHTML = (mem || []).map(m => `<div class="mrow"><div><b>${esc(m.name || "—")}</b><div class="e">${esc(m.email)} · ${m.last_seen ? "último acesso " + new Date(m.last_seen).toLocaleDateString("pt-BR") : "ainda não entrou"}</div></div>` +
       (m.role === "owner" ? `<span class="note">Dono</span><span></span>` :
         `<select data-role="${esc(m.email)}" aria-label="Acesso de ${esc(m.name || m.email)}"><option value="requester"${m.role === "requester" ? " selected" : ""}>Colaborador</option><option value="viewer"${m.role === "viewer" ? " selected" : ""}>Leitor</option></select><button class="btn danger" type="button" data-del="${esc(m.email)}" aria-label="Remover">✕</button>`) + `</div>` +
-      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div><label class="mtrip note"><input type="checkbox" data-trips="${esc(m.email)}"${m.trips ? " checked" : ""}> Vê as viagens <span style="margin-left:14px"></span><input type="checkbox" data-tedit="${esc(m.email)}"${m.topic_edit ? " checked" : ""}> Pode mudar o tópico</label>` : "") +
+      (m.role !== "owner" ? `<div class="mun"><span class="note">Unidades que vê:</span>${unitChips(m.units, m.email)}</div><div class="mun"><span class="note">Tópicos que vê:</span>${topicChips(m.topics, m.email)}</div><label class="mtrip note"><input type="checkbox" data-trips="${esc(m.email)}"${m.trips ? " checked" : ""}> Vê as viagens <span style="margin-left:14px"></span><input type="checkbox" data-tedit="${esc(m.email)}"${m.topic_edit ? " checked" : ""}> Pode mudar o tópico</label>` : "") +
       (m.role !== "owner" && !m.last_seen ? `<button class="linkbtn" type="button" data-resend="${esc(m.email)}" data-nm="${esc(m.name || "")}">Reenviar link para ${esc(m.email)}</button>` : "")).join("");
     const dot = A("acct-dot"); if (dot) { dot.hidden = !(asks || []).length; dot.textContent = (asks || []).length; }
     A("acct-asks").querySelectorAll("[data-ok]").forEach(b => b.onclick = async () => {
@@ -217,6 +219,10 @@
     A("acct-list").querySelectorAll(".uchips").forEach(box => wireChips(box, async units => {
       const { error } = await sb.from("members").update({ units }).eq("email", box.dataset.uk);
       toast(error ? "Não foi possível salvar as unidades" : (units ? `Unidades: ${units.map(u => SIG[u]).join(", ")}` : "Todas as unidades"));
+    }));
+    A("acct-list").querySelectorAll(".tchips").forEach(box => wireChips(box, async topics => {
+      const { error } = await sb.from("members").update({ topics }).eq("email", box.dataset.tk);
+      toast(error ? "Não foi possível salvar os tópicos" : (topics ? `Tópicos: ${topics.map(t => TIPOS[t] || t).join(", ")}` : "Todos os tópicos"));
     }));
     A("acct-list").querySelectorAll("[data-trips]").forEach(c => c.onchange = async () => {
       const { error } = await sb.from("members").update({ trips: c.checked }).eq("email", c.dataset.trips);
@@ -240,13 +246,13 @@
     const email = A("nu-email").value.trim().toLowerCase(), name = A("nu-name").value.trim(), role = A("nu-role").value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return A("acct-err").textContent = "Digite um e-mail válido.";
     A("nu-add").disabled = true;
-    const units = readChips(A("nu-units").querySelector(".uchips"));
-    const { error } = await sb.from("members").upsert({ email, name: name || null, role, units, trips: A("nu-trips").checked });
+    const units = readChips(A("nu-units").querySelector(".uchips")), topics = readChips(A("nu-topics").querySelector(".tchips"));
+    const { error } = await sb.from("members").upsert({ email, name: name || null, role, units, topics, trips: A("nu-trips").checked });
     if (error) { A("nu-add").disabled = false; return A("acct-err").textContent = pt(error); }
     await sb.from("access_requests").delete().eq("email", email);
     const r = await invite(email, name);
     A("nu-add").disabled = false;
-    A("nu-email").value = A("nu-name").value = ""; A("nu-trips").checked = false; A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips"));
+    A("nu-email").value = A("nu-name").value = ""; A("nu-trips").checked = false; A("nu-units").innerHTML = unitChips(null, "novo"); wireChips(A("nu-units").querySelector(".uchips")); A("nu-topics").innerHTML = topicChips(null, "novo"); wireChips(A("nu-topics").querySelector(".tchips"));
     A("acct-err").textContent = r.error ? `Cadastrado, mas o e-mail não saiu agora (${pt(r.error)}). Use “Reenviar link” depois.` : "";
     toast(r.error ? "Cadastrado" : "Cadastrado e link enviado");
     loadUsers();
@@ -272,6 +278,7 @@
     ALL_UN = { ...STATIC.un };
     if (me.role !== "owner" && Array.isArray(me.units) && me.units.length)
       STATIC.un = Object.fromEntries(Object.entries(STATIC.un).filter(([u]) => me.units.includes(u)));
+    if (me.role !== "owner" && Array.isArray(me.topics) && me.topics.length) { topicAllow = me.topics; applyTopicAllow(); }
     if (me.role !== "owner" && !me.trips) { // viagens só para quem o dono liberar
       delete TIPOS.VIA; state.types.delete("VIA");
       const v = A("i-via"); if (v) { v.checked = false; v.closest("label").style.display = "none"; }

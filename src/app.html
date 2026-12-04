@@ -899,7 +899,8 @@ const PRIO = {CERT:1,CLI:2,AI:3,FOR:4,PVI:5,TRE:6,VIA:7};
 const PLURAL = {CERT:"certificações",CLI:"aud. de clientes",AI:"auditorias internas",FOR:"aud. fornecedores",PVI:"PVIs",TRE:"treinamentos"};
 const PALETA = ["#e0457b","#7cb518","#c026d3","#e2553f","#4f5bd5","#c08a1a","#0d9488","#a0522d","#ec4899","#2e9e6b","#7c3aed","#d97706","#0891b2","#be123c"];
 const BASE_COR = ["#6fb2ff","#52e3f0","#62e0a1","#d9c2a6","#ffd36a","#c7a2ff","#ff9f73","#1f63d6","#13804f","#9a6c00","#6f45c9","#c0541b","#0a8197","#86653a"];
-let TOPICS = {}, topicStore = null, propTopic = null, canTopic = false, topicSetter = null;
+let TOPICS = {}, topicStore = null, propTopic = null, canTopic = false, topicSetter = null, topicAllow = null;
+function applyTopicAllow(){ if(!Array.isArray(topicAllow)||!topicAllow.length) return; Object.keys(TIPOS).forEach(k=>{ if(k!=="VIA" && !topicAllow.includes(k)){ delete TIPOS[k]; state.types.delete(k); } }); }
 function hslHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))); return "#"+[0,8,4].map(n=>Math.round(f(n)*255).toString(16).padStart(2,"0")).join(""); }
 function corLivre(){
   const usadas = new Set(Object.values(TOPICS).map(t=>String(t.c||"").toLowerCase()));
@@ -915,6 +916,7 @@ function setTopics(obj){
   TOPICS = obj;
   Object.entries(obj).forEach(([k,t],i)=>{ TIPOS[k]=String(t.n||k); PRIO[k]=6.5+i/100; if(!antes.has(k) && !off.includes(k)) state.types.add(k); });
   if("VIA" in TIPOS){ const v=TIPOS.VIA; delete TIPOS.VIA; TIPOS.VIA=v; }
+  applyTopicAllow();
   let st=document.getElementById("t-colors"); if(!st){ st=document.createElement("style"); st.id="t-colors"; document.head.appendChild(st); }
   st.textContent = Object.entries(obj).map(([k,t])=>{ const c=/^#[0-9a-f]{6}$/i.test(t.c||"")?t.c:"#888888"; return `.t-${k}{--c:${c};--cb:color-mix(in srgb,${c} 20%,transparent)}`; }).join("");
   fillTypes();
@@ -1240,7 +1242,7 @@ function openForm(e, day){
   $("f-mode").textContent = isOwner ? "" : "Sua solicitação vai para avaliação do responsável pelo cronograma. Nada muda até ele aprovar.";
   $("f-save").textContent = isOwner ? "Salvar" : "Enviar solicitação";
   $("f-tbtns").hidden = !((isOwner && topicStore) || canRequest); $("f-tman").hidden = $("f-tsep").hidden = !isOwner; $("f-tnew").textContent = isOwner ? "+ Novo tópico" : "+ Sugerir novo tópico"; $("f-tadd").textContent = isOwner ? "Criar tópico" : "Usar este tópico";
-  propTopic = null; fillTypes(); $("f-tnew-row").hidden = true; $("f-t").value = TIPOS[e?.t] ? e.t : "TRE"; $("f-u").value = e?.u || "VIN"; $("f-n").value = e?.n || "";
+  propTopic = null; fillTypes(); $("f-tnew-row").hidden = true; $("f-t").value = TIPOS[e?.t] ? e.t : (TIPOS.TRE ? "TRE" : Object.keys(TIPOS).find(t=>t!=="VIA")||""); $("f-u").value = e?.u || "VIN"; $("f-n").value = e?.n || "";
   $("f-a").value = e?.a || day || key(state.cur); $("f-b").value = e?.b || day || key(state.cur);
   $("f-o").value = e?.o || ""; $("f-v").value = isDate(e?.v)?e.v:""; $("f-obs").value = e?.obs || "";
   $("f-st").value = e?.st || "Planejado"; $("f-r").value = e?.r || "";

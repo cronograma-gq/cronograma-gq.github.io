@@ -172,4 +172,30 @@ begin
   return json_build_object('role', r.role, 'name', r.name, 'email', r.email, 'units', r.units, 'trips', r.trips, 'topic_edit', r.topic_edit);
 end $$;
 grant execute on function public.claim_member(), public.my_units(), public.can_see_unit(text) to authenticated;
+-- topics = null -> todos os tópicos;  topics = '{TRE,AI}' -> só esses (viagens seguem a opção "trips")
+alter table public.members add column if not exists topics text[];
+
+create or replace function public.my_topics() returns text[]
+  language sql stable security definer set search_path = public as $$
+  select topics from members where email = jwt_email() $$;
+
+create or replace function public.can_see_event(d jsonb) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select is_owner() or (can_see_unit(d->>'u')
+     and (d->>'t' = 'VIA' or my_topics() is null or cardinality(my_topics()) = 0 or d->>'t' = any(my_topics()))) $$;
+
+drop policy if exists ev_read on public.events;
+create policy ev_read on public.events for select using (can_see_event(data));
+grant execute on function public.my_topics(), public.can_see_event(jsonb) to authenticated;
+
+create or replace function public.claim_member() returns json
+  language plpgsql security definer set search_path = public as $$
+declare r members;
+begin
+  update members set user_id = auth.uid(), last_seen = now()
+   where email = jwt_email() returning * into r;
+  if r.email is null then return null; end if;
+  return json_build_object('role', r.role, 'name', r.name, 'email', r.email, 'units', r.units, 'topics', r.topics, 'trips', r.trips, 'topic_edit', r.topic_edit);
+end $$;
+grant execute on function public.claim_member() to authenticated;
 select 'ok' as unidades;

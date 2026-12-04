@@ -69,7 +69,7 @@
   });
 
   // ---------- adaptador: mesma interface usada pelo calendário ----------
-  const mapErr = e => (e?.code === "42501" || /row-level security|permission/i.test(e?.message || "")) ? { code: "invalid_argument" } : e;
+  const mapErr = e => (e?.code === "42501" || /row-level security|permission/i.test(e?.message || "")) ? { code: "invalid_argument", message: "o banco recusou a gravação (" + (e?.message || e?.code) + ")" } : e;
   const subs = { events: [], all: [], mine: [] };
   let busy = null;
   async function refresh() {

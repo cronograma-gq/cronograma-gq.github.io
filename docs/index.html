@@ -1422,8 +1422,8 @@ $("form").addEventListener("submit", async ev => {
     state.cur = pd(body.a);
   }catch(e){
     if(e?.code==="invalid_argument" && !isOwner){ canWrite=false; applyPerm(); $("f-err").textContent="Você tem acesso só de leitura a este calendário."; }
-    else if(isOwner && rev) $("f-err").textContent="O evento foi salvo, mas o pedido não pôde ser marcado como aprovado. Recarregue a página (Ctrl+F5) e tente de novo.";
-    else $("f-err").textContent="Não foi possível salvar agora. Verifique a conexão e tente de novo.";
+    else if(isOwner && rev){ console.error("[GQ] ajustar", e); $("f-err").textContent="Não foi possível concluir: "+(e?.message||e?.code||"erro desconhecido"); }
+    else { console.error("[GQ] salvar", e); $("f-err").textContent="Não foi possível salvar: "+(e?.message||e?.code||"verifique a conexão e tente de novo"); }
   }finally{ $("f-save").disabled=false; }
 });
 $("f-del").onclick = async () => {
@@ -1504,7 +1504,7 @@ async function decide(uid, rid, approve){
     const items = all.map(({uid:_,...x})=>x.rid===rid?{...x,status:approve?"approved":"rejected",answer,decidedAt:new Date().toISOString()}:x);
     await db.doc("requests/"+uid).set({items});
     toast(approve?"Solicitação aprovada e aplicada":"Solicitação recusada");
-  }catch(e){ toast("Não foi possível concluir. Tente de novo."); }
+  }catch(e){ console.error("[GQ] aprovar", e); toast("Não foi possível concluir: "+(e?.message||e?.code||"erro desconhecido")); }
 }
 function renderRequests(){
   const panel = $("req-panel");
@@ -1754,7 +1754,7 @@ renderFilters(); renderAll();
   });
 
   // ---------- adaptador: mesma interface usada pelo calendário ----------
-  const mapErr = e => (e?.code === "42501" || /row-level security|permission/i.test(e?.message || "")) ? { code: "invalid_argument" } : e;
+  const mapErr = e => (e?.code === "42501" || /row-level security|permission/i.test(e?.message || "")) ? { code: "invalid_argument", message: "o banco recusou a gravação (" + (e?.message || e?.code) + ")" } : e;
   const subs = { events: [], all: [], mine: [] };
   let busy = null;
   async function refresh() {

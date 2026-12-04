@@ -71,9 +71,9 @@
   // ---------- adaptador: mesma interface usada pelo calendário ----------
   const mapErr = e => (e?.code === "42501" || /row-level security|permission/i.test(e?.message || "")) ? { code: "invalid_argument", message: "o banco recusou a gravação (" + (e?.message || e?.code) + ")" } : e;
   const subs = { events: [], all: [], mine: [] };
-  let busy = null;
+  let busy = null, again = false;
   async function refresh() {
-    if (busy) return busy;
+    if (busy) { again = true; return busy; }
     busy = (async () => {
       try {
         if (subs.events.length) {
@@ -93,7 +93,7 @@
           s.cb({ exists: !!data, data: () => ({ items: data?.items || [] }) });
         }
       } catch (e) { subs.events.forEach(s => s.err && s.err(e)); }
-      finally { busy = null; }
+      finally { busy = null; if (again) { again = false; setTimeout(refresh, 0); } }
     })();
     return busy;
   }
@@ -259,8 +259,12 @@
   };
 
   // ---------- início ----------
-  async function start(session) {
-    if (!session || recovering) return;
+  let starting = null;
+  function start(session) {
+    if (!session || recovering || started) return;
+    return starting || (starting = start0(session).finally(() => { starting = null; }));
+  }
+  async function start0(session) {
     if (started) return;
     const { data: role, error } = await sb.rpc("claim_member");
     if (error) { showAuth("login"); return aErr("Não foi possível verificar seu acesso. Tente de novo."); }
